@@ -10,6 +10,12 @@ A personal receipt scanner and spending tracker. The Android and iOS apps use Ca
 
 <img src="reference/home.png" width="245" alt="Monthly home dashboard"> <img src="reference/capture.png" width="245" alt="Scan options"> <img src="reference/review.png" width="245" alt="Review before saving">
 
+## Android setup and offline operation
+
+For evaluation, install a verified Folio debug APK from this project on Android 7 or newer with a current System WebView. Tap the file in Downloads, allow that source temporarily if prompted, then tap Install and revoke the permission. Open Scan and choose a camera or library image. Back up before changing builds or uninstalling. A different signing certificate requires reinstalling. Never use a debug build for sensitive financial records.
+
+The phone is the backend. It runs the bundled English LSTM model and stores your ledger locally. No computer, login, server, API key or internet connection is required after installation. Online synchronization is outside this version. A hosted free tier would add quotas, identity management, access controls and a second copy of private receipts. Transfer between devices with a private JSON backup instead.
+
 ## Try it
 Open Scan, choose a photo or use the camera. Include the entire printed receipt and use even light. Verify every field, especially whether it is a refund and whether the date and total are correct. Save, then open the row to correct or delete it. The header selector changes the reported currency. Tap the month name to return to this month. Set a budget for the displayed month or use Settings to back up all currencies.
 
@@ -60,7 +66,7 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
-The latest change adds a project handbook, steering rules and an automated check for the full specification and architecture below. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
+Native regression checks now cover the packaged model and ledger launch. Android installation and offline operation are described above. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 

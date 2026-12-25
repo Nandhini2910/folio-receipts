@@ -42,3 +42,7 @@ Folio is a single-user Android and iOS receipt tracker. A shared React interface
 Start with airplane-mode cold launch, native camera and backup round trips on physical Android and iPhone devices. Measure receipt accuracy on an independent labeled set before making performance claims. Review Android lint and store requirements before signing.
 
 For each change record the date or release, requirement IDs, change and rationale, alternatives if material, commands and outcomes, blocked checks and next action. Keep decision summaries concise. Never include secrets or real receipt content in the log.
+
+## Native regression preparation
+
+F01–F03 and F11. Replaced the template unit test and incorrect sample application ID with checks for the installed Folio package, backup policy, model bytes and rendered WebView. The iOS validation path compiles a device release without signing and exercises first launch on a simulator. A successful simulator launch still requires physical camera and library checks. Confirm actual runner outcomes in VERIFICATION.md. The README now explains Android installation and why a network backend is unnecessary.
