@@ -1,0 +1,15 @@
+node_modules/
+dist/
+public/ocr/
+.env*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.DS_Store
+*.apk
+*.aab
+*.ipa
+*.log
+test-results/
+public/notices.txt

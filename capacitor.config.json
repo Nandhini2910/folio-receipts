@@ -1,0 +1,6 @@
+{
+  "appId": "app.folio.ledger",
+  "appName": "Folio",
+  "webDir": "dist",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}

@@ -1,0 +1,47 @@
+# Test strategy and release evidence
+
+## What counts as a pass
+A correct-looking screen can hide an incorrect charge. The primary oracle is a saved, reopened and exported ledger whose cents reconcile with independent examples in SPEC.md. A successful scan only produces a draft. A wrong or uncertain reading must be correctable without silently changing history. No critical privacy, financial or data loss defect is acceptable at release. Production approval also requires the device and performance gates below.
+
+## Reproduce
+Use a clean checkout with Node 24. npm ci must succeed without editing the lockfile. Use a Chromium executable at /usr/bin/chromium or set CHROMIUM to its full path. Use disposable browser profiles, synthetic records and the bundled test image generator. Never check in personal receipts. The scripts start their own local Vite preview and close it on completion.
+
+|Command|What it checks|
+|---|---|
+|npm test|16 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
+|npm run verify|Unit and integration tests, TypeScript, production bundle, Chromium workflow, accessibility checks and injected failures.|
+|npx playwright install --with-deps webkit then npm run webkit|Replays the full workflow on WebKit against the existing production build.|
+|npm run capture|Refreshes the seven Chromium reference images. Review image diffs before accepting any new baseline. Run node gallery.mjs to write a standalone screen guide alongside the checkout.|
+|npm run sync|Copies the built web application and model to both shells. Wait for this to finish before Gradle.|
+|From android, ./gradlew assembleDebug app:lintDebug|Compiles, packages and checks the debug project. Review warnings individually.|
+|From project root, npm run check-apk|Verifies signature, application ID, minimum and target SDK, model presence, and equality of each production file in the APK and iOS web folder. Requires Android build tools and unzip.|
+|npm audit --omit=dev|Checks production dependencies against currently known npm advisories. Supplement with native SDK review.|
+|Xcode simulator build in README|Checks Swift packages, resources, native bridging and deployment settings on macOS.|
+
+## Traceability and known gaps
+|Contract|Automated coverage|Release evidence still required|
+|---|---|---|
+|F01–F03|Zero initial state, image upload, English OCR, label priority, local requests, cancellation, blank image, malformed file and reload.|Fresh install in airplane mode, native camera and gallery, HEIC, permission denial, low light, memory pressure and resume.|
+|F04–F06|Correct merchant and amount, duplicate rejection, malformed amount, double submit, search combined with filter, edit and delete.|Manual correction with VoiceOver and TalkBack. Rapid navigation and background interruption.|
+|F07–F09|Integer totals, refunds, rolling between months, USD and EUR separation, over-limit and adjusted budget, prior month navigation.|Verify time-zone changes on a device, exact limit, limit removal, large mixed-category histories and refund-only month.|
+|F10–F11|CSV escaping, backup including photo, erase, invalid restore, valid restore, stale write detection and simulated quota failure.|Native share sheet handoff to multiple destinations, reinstall and restore, OS backup policy and network inspection.|
+|F12|Axe WCAG A and AA rules on seven states, Escape, horizontal overflow at 320, 390, 430, 768 and 1280 px and at 200% root type on 320 px.|Keyboard and switch navigation, physical touch, large OS type, landscape, notch, system Back and color vision review. Automated scans do not certify accessibility.|
+
+## Faults found during development
+- Unstyled file inputs leaked through the hidden attribute. Added a hidden rule and reran axe.
+- The OCR worker failed during language initialization. Use the named English language with explicitly bundled worker, core and language bytes. Check the resulting amount using real recognition.
+- AAPT expanded the gzip asset and stripped its extension. Ship the same compressed bytes with a .bin extension and compare package contents. This defect was invisible in the browser suite.
+- A modal left background actions discoverable. Use inert content and focus trapping. A large text header overflowed at 320 px. Allow wrapping and adapt the narrow dock.
+- Test defects included relying on the first receipt after an edit and assuming 120 ms was enough for an invalid restore alert. Select the intended merchant and wait for the actual event.
+
+## Native qualification protocol
+1. Install a clean build on minimum and current supported OS releases, including a memory-constrained Android and a small iPhone. Disable connectivity before first launch. Deny the camera, complete a manual entry, grant camera and repeat with camera and library. Compare local OCR to the receipt. Cancel and retake during processing. Force app suspension while the picker is open.
+2. Create the four SPEC.md example records. Check dashboard, budget, receipts, insights and CSV. Correct the date across a month boundary, delete the receipt, restore a saved backup and compare all fields and images. Run with the device in two time zones. Verify a damaged restore cannot remove a valid ledger.
+3. Fill storage, attempt a save and verify the prior ledger after restart. Upgrade a populated installation using the same signing key. Confirm photo visibility, delete all records, then verify reboot leaves an empty ledger. Inspect logs, OS task previews, cache retention and network traffic for leakage.
+4. Independently label a minimum of 100 consented English receipts across currencies, receipt formats and lighting conditions. Keep a holdout set. Measure exact totals, false positive charges, missing totals, dates and merchant accuracy by subgroup. Time 30 cold and warm scans per device. Record median and p95 latency, peak memory, launch and save times at 0, 50 and 200 photos. Apply SPEC.md targets. Do not count the synthetic fixture as field accuracy.
+5. Record commit, build hash, device, OS, steps, expected output, actual output and redacted evidence. Block release on data loss, unauthorized egress, incorrect arithmetic or an unusable core flow. Reproduce each defect with a failing test, fix it and rerun the entire affected matrix. Require a second person to approve store privacy and signing settings.
+
+## Status
+This is a development build. See VERIFICATION.md for the executed checks. No production sign-off or real-world accuracy estimate is implied.
+
+Run ./verify.sh web, ./verify.sh android or ./verify.sh ios to execute the clean-install gates on a prepared runner. No hosted runners are scheduled automatically.

@@ -1,0 +1,83 @@
+# Application architecture
+
+Folio runs on one device. Capacitor packages the same production web bundle in an Android WebView and an iOS WKWebView. Each installation owns its own ledger. The browser preview has separate origin-scoped storage. No remote service participates in scanning, editing or reporting.
+
+## Runtime boundaries
+
+```mermaid
+flowchart TD
+    Android["Android · Capacitor"] --> UI["React app · main.tsx"]
+    iOS["iOS · Capacitor"] --> UI
+    Browser["Browser preview"] --> UI
+    UI --> Device["Device adapters · device.ts"]
+    Device --> Camera["Camera or image picker"]
+    Device --> OCR["Tesseract worker · English WASM"]
+    OCR -->|Recognized text| Domain["Local domain logic · domain.ts"]
+    Domain -->|Suggested fields| Review["Editable draft"]
+    UI -->|Manual input| Review
+    Review -->|Explicit save| Validate["Validation and duplicate check"]
+    Validate --> Storage["storage.ts · revision check"]
+    Storage --> DB[("IndexedDB · folio / ledger")]
+    DB -->|Committed records| Reports["Month and currency calculations"]
+    Reports --> UI
+    Device --> Share["User-selected export destination"]
+```
+
+The arrows describe logical data flow. React coordinates the worker result, parser, review and save. All draft data stays in memory until an explicit save. The UI uses the last committed snapshot to compute reports.
+
+## Components and ownership
+
+|Component|Responsibility|Contract|
+|---|---|---|
+|[main.tsx](src/main.tsx) and [style.css](src/style.css)|Navigation, month and currency, forms, dialog focus, errors and reports|Only successful writes update the visible ledger. Closing a dirty form asks before discarding.|
+|[device.ts](src/device.ts)|Camera and library bridge, image sizing, worker, sharing and browser downloads|Accept one image, return a JPEG preview and OCR text. Terminate the worker and revoke temporary URLs.|
+|[domain.ts](src/domain.ts)|Parsing, monetary arithmetic, month selection, duplicate detection, CSV and schema validation|Pure transformations over typed entries and a versioned vault. No device I/O.|
+|[storage.ts](src/storage.ts)|IndexedDB setup, read and atomic save|Reject stale revisions. Never replace unreadable data with an empty ledger automatically.|
+|[assets.mjs](assets.mjs) and [notices.mjs](notices.mjs)|Stage the worker, engine, language data and third-party notices|Use installed packages from the lockfile. The .bin language asset retains its gzip bytes through Android packaging.|
+|[Android](android/) and [iOS](ios/)|Native lifecycle, permissions, assets and plugins|Keep app ID app.folio.ledger and the origin stable across upgrades. Validate permission descriptions and signing independently.|
+
+## Scan and save sequence
+
+```mermaid
+sequenceDiagram
+    actor Shopper
+    participant UI as Review UI
+    participant Worker as Local OCR
+    participant Rules as Domain logic
+    participant Store as IndexedDB adapter
+    Shopper->>UI: Select a photo
+    UI->>Worker: Resized JPEG
+    Worker-->>UI: Text or failure
+    UI->>Rules: Parse text and selected currency
+    Rules-->>UI: Editable suggestions
+    Shopper->>UI: Correct fields and save
+    UI->>Rules: Validate amount and check duplicates
+    opt Possible duplicate
+        UI->>Shopper: Ask before saving again
+        Shopper-->>UI: Confirm or cancel
+    end
+    UI->>Store: Save validated vault
+    alt Expected revision
+        Store-->>UI: Transaction complete
+        UI-->>Shopper: Updated month and totals
+    else Stale revision or storage failure
+        Store-->>UI: Reject write
+        UI-->>Shopper: Error with draft retained
+    end
+```
+
+Manual entry starts directly at review. Native capture uses the Camera plugin. The web path uses image inputs. The image adapter checks the input size, scales the longest side to at most 2,200 pixels and encodes JPEG at quality 0.86. OCR runs with a 60-second interruption timer after loading its assets. Cancellation suppresses late results. Unreadable text leaves editable fields. Treat dates, currency, merchant and total as suggestions.
+
+## Data lifecycle
+
+- Database version 1 opens the folio database, ledger object store, key 1. The stored envelope contains a revision and the vault. Revision is local concurrency metadata and is excluded from backup files.
+- The vault stores its schema version, report currency, entries and budget map. Images and extracted text live with entries. A manual record may have empty image and text fields.
+- The app validates a proposed snapshot, reads the current revision in the same read-write transaction and commits only on a match. It waits for transaction completion before displaying success. This design makes whole-ledger backup straightforward but increases memory and write cost as images accumulate.
+- Reports filter by civil month and ISO currency, then sum signed cents. Category amounts, remaining budget and comparison with the preceding calendar month derive from the same records. They are recalculated after edits and never stored as independent balances.
+- CSV is a reporting format. Versioned JSON is the complete transfer format. On import, validation and user confirmation precede replacement. User-selected export destinations may keep copies. No server can recover an erased vault.
+
+## Build and release path
+
+Install dependencies from package-lock.json. Run npm run sync to stage local assets, check types, bundle with Vite and refresh both native projects. Build Android with Gradle and iOS with Xcode and Swift Package Manager. Run npm run check-apk after building Android to compare every production asset in the APK and iOS project with dist. The comparison covers file contents. Hardware tests must also verify execution, permissions and OS behavior.
+
+Review [testing](TESTING.md), [verification](VERIFICATION.md) and [trade-offs](DECISIONS.md) before release. Separate private signing material from source. No background analytics, server keys or hosted OCR endpoint are required.
