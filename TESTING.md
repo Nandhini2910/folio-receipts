@@ -8,7 +8,7 @@ Use a clean checkout with Node 24. npm ci must succeed without editing the lockf
 
 |Command|What it checks|
 |---|---|
-|npm test|49 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
+|npm test|62 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
 |npm run verify|Unit and integration tests, TypeScript, production bundle, Chromium workflow, accessibility checks and injected failures.|
 |npx playwright install --with-deps webkit then npm run webkit|Replays the full workflow on WebKit against the existing production build.|
 |npm run capture|Refreshes the seven Chromium reference images. Review image diffs before accepting any new baseline. Run node gallery.mjs to write a standalone screen guide alongside the checkout.|
@@ -64,3 +64,7 @@ For an independent clean pass run npm ci first. The browser tests use temporary 
 ## 1.1 acceptance checks
 
 Run npm run verify, npm run webkit, npm run corpus and npm run sync. Test old backups and malformed items, SKU and currency markers, mismatched totals, refunds, correction persistence, keyboard selection and category drill-down. Simulated Android denial must prevent reads, writes and sharing. On a disposable Android emulator verify the native lock, unlock with the configured test PIN, load offline and relock after pause. On hardware check cancellation, wrong credential, screen lock removal, app switching, camera return, picker and share return, restored camera results, and accessibility with TalkBack. Check the preview alongside the existing install. Do not use personal data in debug or preview builds.
+
+## 1.2 forecasting
+
+Both npm run verify and npm run webkit run tests/learning.mjs. The fixed-date browser test imports eight months of synthetic purchases, reloads, checks the model and forecast, budget crossing and repeat dates, changes the savings scenario, verifies 320 px layout at 200% text, checks accessibility and rejects external requests. Currency changes and erase must remove stale results. Run node tests/learning.mjs --capture for the example. The hosted disposable Android emulator also inserts a new synthetic snapshot with IndexedDB add, reloads the packaged app and checks the hybrid forecast, range and savings controls before testing relock.

@@ -1,3 +1,4 @@
+import { insights } from "./learning";
 import { requireAccess } from "./device";
 import {
   useMemo,
@@ -48,7 +49,6 @@ import {
 import {
   products,
   allocation,
-  forecast,
   productCategory,
   type Product,
   cats,
@@ -459,6 +459,239 @@ function Modal({
 }
 const newId = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+function ForecastPanel({
+  v,
+  money,
+}: {
+  v: Vault;
+  money: (n: number) => string;
+}) {
+  const asOf = today(),
+    month = asOf.slice(0, 7);
+  const plan = useMemo(() => insights(v, asOf), [v, asOf]);
+  const { rows, band, total, budget, habit, repeats, review } = plan;
+  const [chosen, setChosen] = useState("");
+  const [percent, setPercent] = useState(10);
+  const target =
+    rows.find((r) => r.category === chosen) ??
+    rows.find((r) => r.category === review?.category) ??
+    rows.find((r) => ["Dining", "Shopping"].includes(r.category)) ??
+    rows[0];
+  const optional = repeats.find(
+    (r) =>
+      r.category === target?.category &&
+      ["Dining", "Shopping"].includes(r.category) &&
+      r.cost <= target.cents,
+  );
+  const saving = target ? Math.round((target.cents * percent) / 100) : 0;
+  const dateLabel = (s: string) =>
+    new Date(s + "T12:00").toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+    });
+  const learned = rows.filter((r) => r.weight > 0).length;
+  return (
+    <>
+      <article className="forecast">
+        <div className="forecastHeading">
+          <small>FORECAST · {label(move(month, 1))}</small>
+          <ShieldCheck size={19} aria-label="On device" />
+        </div>
+        <h2>Expected spending</h2>
+        {rows.length ? (
+          <>
+            <h3>{money(total)}</h3>
+            {band && (
+              <div className="band">
+                Estimated range{" "}
+                <b>
+                  {money(band.low)} – {money(band.high)}
+                </b>
+              </div>
+            )}
+            <p>
+              {learned
+                ? `Hybrid model · ${plan.history} completed months. Learned trends improved past estimates in ${learned} ${learned === 1 ? "category" : "categories"}.`
+                : plan.months
+                  ? `Average of the last ${plan.months} completed ${plan.months === 1 ? "month" : "months"} in ${v.currency}.`
+                  : "Early estimate based on this month so far."}
+            </p>
+            {rows.map((r) => (
+              <div className="projection" key={r.category}>
+                <div className="row">
+                  <Tile name={r.category} />
+                  <div>
+                    <b>{r.category}</b>
+                    <span className="signal">
+                      {r.trend === "Early" ? "Limited history" : r.trend}
+                      {r.weight > 0 ? " · Hybrid" : ""}
+                    </span>
+                  </div>
+                  <strong>{money(r.cents)}</strong>
+                </div>
+                {r.band && (
+                  <div className="limits">
+                    {money(r.band.low)} – {money(r.band.high)}
+                  </div>
+                )}
+              </div>
+            ))}
+            <details className="method">
+              <summary>How Folio estimates</summary>
+              <p>
+                Folio learns on this device from saved {v.currency} receipts.
+                Refunds reduce spending. Missing months count as zero in the
+                three-month average. Categories with net credits are excluded.
+              </p>
+              <p>
+                After six consecutive months with receipts, Folio fits a trend
+                for each category. It blends that trend with the average only if
+                it lowered errors by over 10% in tests on earlier months. Gaps
+                restart the learning period.
+              </p>
+              <p>
+                {band
+                  ? "Ranges use the 80th percentile of absolute errors from " +
+                    (plan.history - 3) +
+                    " past forecasts, with a minimum margin of 5%. Actual spending can fall outside the range."
+                  : "Ranges appear after six consecutive completed months. More receipts help distinguish trends from occasional purchases."}
+              </p>
+            </details>
+          </>
+        ) : (
+          <p>
+            Save purchases in {v.currency} to start forecasting. Estimates
+            update when you add or correct a receipt.
+          </p>
+        )}
+      </article>
+      {budget && (
+        <article className="pace">
+          <small>{label(month)} · Budget pace</small>
+          <h2>
+            {budget.crossing === asOf
+              ? "Already over budget"
+              : budget.crossing
+                ? "May exceed budget on " + dateLabel(budget.crossing)
+                : budget.projected === null
+                  ? "Waiting for purchases"
+                  : "Within budget at this pace"}
+          </h2>
+          <p>
+            {money(budget.spent)} spent against {money(budget.limit)}.
+            {budget.projected !== null && (
+              <>
+                {" "}
+                Projected month-end spending <b>
+                  {money(budget.projected)}
+                </b>.{" "}
+                {budget.projected > budget.limit
+                  ? money(budget.projected - budget.limit) + " over the limit."
+                  : money(budget.limit - budget.projected) + " left."}
+              </>
+            )}
+          </p>
+          {budget.projected !== null && (
+            <small>
+              Based on daily spending so far, with more weight on recent full
+              months early in the month.
+            </small>
+          )}
+        </article>
+      )}
+      {(habit || repeats.length > 0) && (
+        <article className="patterns">
+          <h2>Shopping patterns</h2>
+          {habit && (
+            <p>
+              In the last 90 days you recorded{" "}
+              <b>
+                {habit.visits} purchases at {habit.name}
+              </b>
+              , averaging {money(Math.round(habit.spent / habit.visits))} each.
+            </p>
+          )}
+          {repeats.length > 0 && (
+            <>
+              <small>Likely repeat purchases</small>
+              {repeats.map((r, i) => (
+                <div className="repeat" key={i}>
+                  <div>
+                    <b>{r.name}</b>
+                    <span className="signal">
+                      {r.monthly
+                        ? "Monthly"
+                        : r.interval === 1
+                          ? "About every day"
+                          : "About every " + r.interval + " days"}
+                    </span>
+                  </div>
+                  <div>
+                    <b>{dateLabel(r.due)}</b>
+                    <span className="signal">~ {money(r.cost)}</span>
+                  </div>
+                </div>
+              ))}
+              <small>
+                Based on typical gaps and recorded prices. These estimates add
+                no extra charges to the forecast.
+              </small>
+            </>
+          )}
+        </article>
+      )}
+      {target && (
+        <article className="saving">
+          <h2>Explore savings</h2>
+          {review && (
+            <p className="notice">
+              Worth reviewing · {review.category} is already{" "}
+              {money(review.extra)} above your usual {money(review.typical)} for
+              a full month. Check for optional purchases or duplicate receipts.
+            </p>
+          )}
+          <p>
+            Try reducing a category next month. This leaves your budget and
+            receipts unchanged.
+          </p>
+          <Select
+            title="Savings category"
+            value={target.category}
+            options={rows.map((r) => r.category)}
+            onChange={setChosen}
+          />
+          {optional && (
+            <p>
+              One fewer purchase {optional.merchant ? "at" : "of"}{" "}
+              <b>{optional.name}</b> could save about {money(optional.cost)},
+              based on your recent prices.
+            </p>
+          )}
+          <div className="reductions">
+            {[5, 10, 15, 20].map((p) => (
+              <button
+                type="button"
+                key={p}
+                aria-pressed={percent === p}
+                onClick={() => setPercent(p)}
+              >
+                {p}%
+              </button>
+            ))}
+          </div>
+          <div className="outcome" aria-live="polite">
+            <strong>Save {money(saving)}</strong>
+            <p>
+              Aim for {money(target.cents - saving)} in {target.category}. Your
+              estimated total would be {money(total - saving)}.
+            </p>
+          </div>
+        </article>
+      )}
+    </>
+  );
+}
+
 function Folio({ initial }: { initial: Vault }) {
   const [v, setV] = useState(initial),
     [tab, setTab] = useState(0),
@@ -510,8 +743,6 @@ function Folio({ initial }: { initial: Vault }) {
     rows = period(v, month),
     net = sum(rows),
     diff = net - sum(period(v, move(month, -1)));
-  const current = today().slice(0, 7);
-  const prediction = useMemo(() => forecast(v, current), [v, current]);
   const splits = new Map(rows.map((e) => [e, allocation(e)]));
   const groups = cats
     .map((name) => ({
@@ -1040,43 +1271,8 @@ function Folio({ initial }: { initial: Vault }) {
               </article>
             </div>
             <div>
+              <ForecastPanel key={v.currency} v={v} money={money} />
               {breakdown}
-              <article className="forecast">
-                <small>FORECAST · {label(move(today().slice(0, 7), 1))}</small>
-                <h2>Expected spending</h2>
-                {prediction.rows.length ? (
-                  <>
-                    <h3>
-                      {money(prediction.rows.reduce((n, r) => n + r.cents, 0))}
-                    </h3>
-                    {prediction.months ? (
-                      <p>
-                        Average net spend over {prediction.months} completed{" "}
-                        {prediction.months === 1 ? "month" : "months"} in{" "}
-                        {v.currency}. Missing months count as zero. Estimates
-                        exclude net credits.
-                      </p>
-                    ) : (
-                      <p>
-                        Early estimate using this month’s spending so far. Add
-                        past receipts to improve it.
-                      </p>
-                    )}
-                    {prediction.rows.map((r) => (
-                      <div key={r.category} className="row">
-                        <Tile name={r.category} />
-                        <b>{r.category}</b>
-                        <strong>{money(r.cents)}</strong>
-                      </div>
-                    ))}
-                  </>
-                ) : (
-                  <p>
-                    Save purchases from the last three completed months in{" "}
-                    {v.currency} to see a category estimate.
-                  </p>
-                )}
-              </article>
             </div>
           </div>
         )}

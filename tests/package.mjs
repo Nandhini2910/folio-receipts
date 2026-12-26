@@ -14,8 +14,12 @@ execFileSync(tools + "apksigner", ["verify", "--verbose", apk], {
 const metadata = execFileSync(tools + "aapt", ["dump", "badging", apk], {
   encoding: "utf8",
 });
-const packageName=process.argv.includes("--preview")?"app.folio.ledger.preview":"app.folio.ledger";
-assert(metadata.includes("package: name='"+packageName+"'"));
+const packageName = process.argv.includes("--ai-preview")
+  ? "app.folio.ledger.preview.ai"
+  : process.argv.includes("--preview")
+    ? "app.folio.ledger.preview"
+    : "app.folio.ledger";
+assert(metadata.includes("package: name='" + packageName + "'"));
 assert(metadata.includes("sdkVersion:'24'"));
 assert(metadata.includes("targetSdkVersion:'35'"));
 const files = fs.globSync("dist/**/*").filter((x) => fs.statSync(x).isFile());
@@ -43,9 +47,16 @@ const config = JSON.parse(
 );
 assert.equal(config.loggingBehavior, "none");
 assert.equal(config.zoomEnabled, true);
-const {packageClassList,...iosConfig}=JSON.parse(fs.readFileSync("ios/App/App/capacitor.config.json","utf8"));
-assert.deepEqual(config,iosConfig);
-assert.deepEqual(packageClassList.sort(),["AppPlugin","CAPCameraPlugin","FilesystemPlugin","SharePlugin"]);
+const { packageClassList, ...iosConfig } = JSON.parse(
+  fs.readFileSync("ios/App/App/capacitor.config.json", "utf8"),
+);
+assert.deepEqual(config, iosConfig);
+assert.deepEqual(packageClassList.sort(), [
+  "AppPlugin",
+  "CAPCameraPlugin",
+  "FilesystemPlugin",
+  "SharePlugin",
+]);
 if (process.argv.includes("--release")) {
   for (const [artifact, prefix] of [
     ["apk/release/app-release-unsigned.apk", ""],

@@ -9,7 +9,7 @@ Folio is a single-user Android and iOS receipt tracker. A shared React interface
 |Read first|What it governs|
 |---|---|
 |[STEERING.md](STEERING.md)|Product priorities, engineering constraints and how to settle competing proposals|
-|[SPEC.md](SPEC.md)|Requirements F01–F16, invariants, acceptance examples and quality targets|
+|[SPEC.md](SPEC.md)|Requirements F01–F20, invariants, acceptance examples and quality targets|
 |[ARCHITECTURE.md](ARCHITECTURE.md)|Implementation boundaries, data flows, failure handling and deployment|
 |[DESIGN.md](DESIGN.md) and [reference](reference/)|Screen behavior, accessibility and visual examples|
 |[DECISIONS.md](DECISIONS.md)|Alternatives considered, trade-offs and evidence that could change a decision|
@@ -70,3 +70,7 @@ Owner requested a feature branch and explicit approval before merge. Work is iso
 ### 1.1 verification follow-up
 
 The 49 tests, Chromium, WebKit, corpus, native sync, Android compilation, lint and package checks passed. Hosted Android 15 confirmed offline unlock and relock on revision d34028b. See VERIFICATION.md for evidence and open hardware checks. No merge authorised.
+
+## 2026-12-26 · 1.2 offline learning, F15–F20
+
+Owner requested the existing feature/secure-itemised-folio branch with no merge. Added per-category ridge regression with chronological model checks, empirical ranges, repeat purchase analysis, budget pace and interactive savings. Keep saved receipts as the only learning state. The previous preview signing key is unavailable, so aiPreview installs separately. Preserve the original app and transfer data via JSON. See VERIFICATION.md for results and remaining gates.

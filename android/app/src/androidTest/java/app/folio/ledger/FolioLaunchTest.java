@@ -14,6 +14,33 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class FolioLaunchTest {
+    // The hosted runner creates a disposable offline emulator. Insert only into
+    // a new ledger (add fails on an existing key), then use the packaged UI.
+    private static void verifyForecast(ActivityScenario<MainActivity> scenario) throws Exception {
+        String seed = "(function(){const d=new Date(), entries=[];" +
+            "for(let i=8;i>0;i--){const t=new Date(d.getFullYear(),d.getMonth()-i,5,12);" +
+            "entries.push({id:String(i),merchant:'Market',kind:'purchase',currency:'GBP'," +
+            "date:t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-05'," +
+            "cents:1000*(9-i),category:'Groceries',image:'',notes:'',text:''})}" +
+            "const req=indexedDB.open('folio',1);req.onsuccess=()=>{" +
+            "const tx=req.result.transaction('ledger','readwrite');" +
+            "tx.objectStore('ledger').add({revision:1,data:{entries,version:1,budgets:{},currency:'GBP'}},1);" +
+            "tx.oncomplete=()=>location.reload()}})()";
+        scenario.onActivity(a -> a.getBridge().getWebView().evaluateJavascript(seed, null));
+        long until = SystemClock.elapsedRealtime() + 30000;
+        while (SystemClock.elapsedRealtime() < until) {
+            ArrayBlockingQueue<String> result = new ArrayBlockingQueue<>(1);
+            scenario.onActivity(a -> a.getBridge().getWebView().evaluateJavascript(
+                "(function(){if(!document.querySelector('button[value=GBP]'))return false;" +
+                "if(!document.querySelector('.forecast'))document.querySelector('nav button[aria-label=Insights]').click();" +
+                "return !!document.querySelector('.band') && !!document.querySelector('.saving') && " +
+                "document.querySelector('.signal').textContent.includes('Hybrid')})()", result::offer));
+            if ("true".equals(result.poll(2, TimeUnit.SECONDS))) return;
+            SystemClock.sleep(250);
+        }
+        fail("Offline trend model did not render in the installed WebView");
+    }
+
     @Test public void loadsLocalLedgerAndBundledModel() throws Exception {
         Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertEquals("app.folio.ledger", app.getPackageName());
@@ -57,6 +84,9 @@ public class FolioLaunchTest {
                     result::offer));
                 if ("true".equals(result.poll(2, TimeUnit.SECONDS))) {
                     scenario.onActivity(activity -> assertTrue(activity.getBridge().getWebView().isShown()));
+                    if ("true".equals(InstrumentationRegistry.getArguments().getString("folioEmulator"))) {
+                        verifyForecast(scenario);
+                    }
                     scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
                     scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
                     scenario.onActivity(activity -> {

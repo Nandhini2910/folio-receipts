@@ -1,6 +1,6 @@
 # Folio
 
-**1.1.0 Android preview** · [Android 15 offline unlock and relock passed](VERIFICATION.md) · Physical device qualification and production signing pending
+**1.2.0 Android AI preview** · [Verification record](VERIFICATION.md) · Physical device qualification and production signing pending
 
 [Agent handbook](AGENT.md) · [Project steering](STEERING.md) · [Architecture](ARCHITECTURE.md) · [Verification report](VERIFICATION.md)
 
@@ -16,16 +16,25 @@ For evaluation, install a verified Folio debug APK from this project on Android 
 
 The phone is the backend. It runs the bundled English LSTM model and stores your ledger locally. No computer, cloud account, server, API key or internet connection is required after installation. Online synchronization is outside this version. A hosted free tier would add quotas, identity management, access controls and a second copy of private receipts. Transfer between devices with a private JSON backup instead.
 
-## Testing Folio Preview on Android
+## Testing Folio AI Preview on Android
 
-Install the signed preview APK alongside Folio. The separate app ID app.folio.ledger.preview starts with empty local storage. Keep the original installed. Use synthetic data for evaluation. If transferring a test ledger, export **Back up with images** from the old build, then **Restore backup** inside Preview. Restore replaces Preview data. Keep an untouched original because older builds reject new item fields.
+Install the signed preview APK alongside Folio and Folio Preview. The separate app ID app.folio.ledger.preview.ai starts with empty local storage. Keep the original installed. Use synthetic data for evaluation. If transferring a test ledger, export **Back up with images** from the old build, then **Restore backup** inside Folio AI Preview. Restore replaces data only in the destination app. Keep an untouched original because older builds reject new item fields.
 
 Enable an Android PIN, pattern or password. Tap **Unlock Folio** and use the system prompt. Folio locks on pause, including trips to the camera, gallery or share sheet. Unlock again to continue. Anyone able to confirm this Android profile's credential has full ledger access. Browser and iOS builds do not include this gate. Local data and backups have no additional app encryption.
 
 ## Try it
 Open Scan, choose a photo or use the camera. Include the entire printed receipt and use even light. Verify every field, especially whether it is a refund and whether the date and total are correct. Save, then open the row to correct or delete it. The header selector changes the reported currency. Tap the month name to return to this month. Set a budget for the displayed month or use Settings to back up all currencies.
 
-Review **Products** below the amount. Tap a line to edit its name, price or category, then **Apply product**. Add missed lines or remove false matches. Check any difference against the photo. Excess charges go to the receipt category, and discounts reduce shares proportionally. Only **Save receipt** commits changes. Search by product under **Receipts**. Tapping a category shows each receipt’s share. Open **Insights** for next month’s estimate. It uses up to three completed months, or current spending so far if no recent history is available. Check the estimate against your own plans, especially when records are sparse.
+Review **Products** below the amount. Tap a line to edit its name, price or category, then **Apply product**. Add missed lines or remove false matches. Check any difference against the photo. Excess charges go to the receipt category, and discounts reduce shares proportionally. Only **Save receipt** commits changes. Search by product under **Receipts**. Tapping a category shows each receipt’s share. Open **Insights** for next month’s estimate. The estimate uses the selected currency and the actual current date even when browsing past months.
+
+## Offline forecasts
+
+<img src="reference/forecast.png" width="310" alt="Synthetic forecast with a learned grocery trend and steady dining estimate">
+
+- The first estimate uses spending so far. Up to three recent full months then supply an average. With six consecutive completed months of receipts, Folio tests a trend model against the average for each category. A Hybrid label means the trend improved past estimates and now contributes to that category.
+- Open **How Folio estimates** for details. The ranges reflect past errors. Missing receipts, holidays and unusual bills can move actual spending well outside them.
+- Set this month’s budget to see a projected month-end total and a possible crossing date. Shopping patterns highlight frequent stores and repeat purchases. A review notice flags unusually high spending without deciding what you need.
+- In **Explore savings**, choose a category and a percentage to see the effect on next month’s plan. Scenarios never change saved receipts or budgets. All learning runs on this device with no paid service or network access.
 
 The ledger is local to one app installation or browser origin. No sync occurs between devices. Use Back up with images, store the plaintext file privately, then Restore backup on the destination. Restore replaces the entire ledger. CSV is for reporting. Uninstalling, clearing storage, device loss and browser eviction can destroy unexported records. This is not a secure archive. Native sharing and OS backups can leave copies outside the app.
 
@@ -53,7 +62,7 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 The debug key belongs to the build machine. Switching keys requires a backup before uninstalling. Debug builds are for evaluation. For distribution configure a private signing key outside Git, verify current Play target SDK requirements and use Android Studio's signed bundle workflow.
 
-For a separate evaluation installation run `cd android && ./gradlew :app:assemblePreview` after sync. From the repository root verify it with `npm run check-apk -- android/app/build/outputs/apk/preview/app-preview.apk --preview`. This non-debuggable variant uses the build machine’s test signing key.
+For a separate evaluation installation run `cd android && ./gradlew :app:assembleAiPreview` after sync. From the repository root verify it with `npm run check-apk -- android/app/build/outputs/apk/aiPreview/app-aiPreview.apk --ai-preview`. This non-debuggable variant uses the build machine’s test signing key.
 
 ### iOS
 On a Mac with current Xcode and Swift Package Manager run `npm run sync` and `npx cap open ios`. Let Xcode resolve packages. Choose the App scheme and simulator or select a signing team and unique bundle ID for hardware. To check compilation without device signing run
@@ -76,7 +85,7 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
-Version 1.1 adds Android screen-lock confirmation, grouped item review, reconciled category spending, offline forecasts and accessible pickers. The feature branch remains separate until owner approval. Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android 15 emulator startup in airplane mode and hosted browser regressions passed on revision 992b529. iOS and physical-device qualification remain open. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
+Version 1.2 adds local regression, comparison against previous months, uncertainty ranges, recurring purchases, budget pace and savings scenarios. Version 1.1 adds Android screen-lock confirmation, grouped item review, reconciled category spending, offline forecasts and accessible pickers. The feature branch remains separate until owner approval. Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android 15 emulator startup in airplane mode and hosted browser regressions passed on revision 992b529. iOS and physical-device qualification remain open. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 
@@ -178,8 +187,18 @@ MainActivity covers the WebView before first draw and hides it on pause. The Led
 
 The v1 entry extension stores reviewed items alongside the original OCR text. Old entries are unchanged until reviewed and saved. Reports derive signed category shares in domain.ts and keep the actual charge authoritative. Forecasts use those same shares. A user can restore a prior v1 backup into this build. For downgrade restore the untouched pre-upgrade copy in the previous installation. The preview build uses independent app storage so testing cannot overwrite the original ledger.
 
+### 1.2 offline forecasting
+
+[learning.ts](src/learning.ts) reads the current snapshot when Insights opens. It uses the same signed cent allocations as the ledger. No service, model download, background training, separate profile or database migration is needed. A restore, edit, deletion or currency change refreshes the inputs. Photos and OCR text are never model features.
+
+The reference estimate remains the three-month mean in domain.ts. For each category, fit a ridge regression of net cents on month index over up to 12 consecutive completed months, with an unpenalised intercept and slope penalty of one. The open month is skipped, so the prediction is two steps past the last training observation. Cap the fitted value at 1.5 times the historical peak and floor it at zero. Starting with three training months, compare earlier two-step forecasts against actuals. If the model passes F17, weight it by relative absolute error reduction, capped at 85% and by available history. Gaps interrupt training.
+
+Estimate uncertainty by replaying the complete rule on earlier prefixes of length two or more. For each category and the summed forecast, use the 80th percentile of absolute errors with a 5% minimum margin. Require three historical errors and clamp lower bounds at zero. These are descriptive ranges with no guaranteed coverage. Trend labels compare the latest three completed months and require a monotone change above 10% to show rising or falling.
+
+The most frequent 90-day merchant requires three purchases. Repeats use the median gap between the last three to six distinct purchase dates, tolerate 25% or one day of variation and discard stale patterns. Calendar repeats preserve the day where possible. Item costs are typical recorded line prices before receipt-level adjustments. Budget pace blends the previous three available months within the last quarter with current daily spend, moving to this month’s pace by day 14 when records exist. Dining or Shopping at least 25% above its three-month median triggers a review suggestion. Predictions and savings controls do not alter stored balances.
+
 ## Folio • Product and engineering specification
-Version 1.1 | Baseline for Android and iOS | Personal expense tracking
+Version 1.2 | Baseline for Android and iOS | Personal expense tracking
 
 ### 1. Product contract
 Folio answers “What did I pay, where did it go, and how much is left this month?” A shopper can photograph a receipt without connectivity, correct the suggested charge and find it later. Someone tracking cash can log the same information without a photo. A budget-conscious user can reconcile one calendar month against the original images and export a portable copy. Each installation belongs to one person. No hosted sign-in, tracking, advertising, model endpoint, server lease, purchase or subscription. The device supplies storage and compute. Developer accounts, hardware and store distribution have separate costs.
@@ -209,8 +228,12 @@ This file governs business rules and acceptance. DESIGN.md governs interaction a
 |F12 P1|Touch, keyboard and assistive technology users can complete core flows. Scrolling forms keep controls reachable with keyboard and safe areas. Test large text, contrast, focus and reduced motion.|
 |F13 P0|Android blocks ledger reads on launch until system confirmation. Cancel, unavailable credential or denial leaves the native lock visible. Pause hides private content and revokes permission for new writes and exports. Unlock preserves review drafts.|
 |F14 P0|Extract named product lines ending in positive decimal prices, ignoring tender, totals and taxes. Suggest categories locally, prefer the latest saved matching name, and use Other for unknowns. Show grouped editable prices, group sums and a reconciliation notice. Permit manual add, correction, deletion and saving with no products.|
-|F15 P1|Insights estimates next calendar month by category for the selected currency. Average net category spend for the last three complete months or since the first recorded month if later. Include intervening empty months as zero. Round to cents, omit nonpositive forecasts and sum displayed amounts. If there are no recent complete months with entries, label current spending as provisional. Never create transactions from predictions.|
+|F15 P1|Insights estimates next calendar month by category for the selected currency. Start with average net category spend for the last three complete months or since the first recorded month if later. Include intervening empty months as zero. Round to cents, omit nonpositive forecasts and sum displayed amounts. If there are no recent complete months with entries, label current spending as provisional. Never create transactions from predictions.|
 |F16 P1|Category and currency selectors show a touch sheet with a visible selection and keyboard support. Escape and Android Back close the sheet before the parent form. Older engines retain a native selector.|
+|F17 P1|Fit a local trend per category after six consecutive completed months with receipts and at least four positive category months. Require more than 10% improvement over the average on earlier forecasts to blend the model. Exclude future dates and other currencies. Recompute from saved receipts after changes.|
+|F18 P1|Display rising, falling, steady or variable trends after three consecutive completed months. Show the estimated range for the total and each forecast category when six months are available. Explain uncertainty and the model in ordinary language.|
+|F19 P1|Show common merchants, likely recurring dates and typical line costs. Require three separate purchase days for recurrence. Ignore returns for frequency. Never add repeat estimates a second time to the total.|
+|F20 P1|Estimate the first day net spending may exceed this month’s limit. Flag unusually high Dining or Shopping spending for review. Support 5%, 10%, 15% and 20% savings scenarios with recalculated category and total amounts. Do not write scenario data to the ledger.|
 
 ### 3. Domain rules and examples
 Input is an unsigned string with optional decimal point or comma and up to two fractional digits. Manual input omits thousands separators. Store 1 through 99,999,999,999 cents. Use integer arithmetic for sums. A purchase contributes positive cents and a refund contributes negative cents. Group by YYYY-MM of a validated YYYY-MM-DD local date. Default missing date to device today. A missing category becomes Other. Use fixed categories Groceries, Dining, Transport, Shopping, Bills, Health, Travel, Other. Category suggestions are editable heuristics.
@@ -242,7 +265,7 @@ Read on boot. Validate imported schema, types, dates, enumerations, limits, uniq
 Android requires the device credential to open Folio and resume a paused session. Anyone who can authenticate on that Android profile can access its entire ledger. Browser and iOS builds rely on the device sandbox and OS lock. The app does not separately encrypt IndexedDB. OS backups and user-selected export destinations may copy data. Disable Android app backup. Do not log amounts, paths, images or OCR content. Bundle fonts, icons, worker and model. Treat imported markup as text. Reject malformed files before commit. A backup is plaintext. Advise private storage and periodic backup before uninstall, device changes or clearing browser data. Deletion removes app records and cannot retract exported copies or guarantee physical erasure. No remote analytics or crash reporting.
 
 ### 5. Delivery and quality plan
-1. Baseline product rules and design, then implement domain tests, persistence, UI and platform bridges. Review each change against F01–F16. Keep a locked dependency tree and inspect third-party licenses and advisories.
+1. Baseline product rules and design, then implement domain tests, persistence, UI and platform bridges. Review each change against F01–F20. Keep a locked dependency tree and inspect third-party licenses and advisories.
 2. CI gate for each change runs clean install, type check, domain tests and production bundle. Browser integration exercises real OCR with a generated fixture, correction, reload, search, budgets, export, restore and deletion. Add failure cases for malformed backup, duplicate and quota errors. Use synthetic data only.
 3. Native gate runs clean Android debug and release builds and iOS simulator and signed device builds. Verify cold launch in airplane mode before any connected launch, permissions denied then re-enabled, HEIC imports, landscape, interruption, camera memory recovery, hardware Back, file sharing, storage pressure and upgrade persistence. Verify VoiceOver and TalkBack on 320–430 CSS px widths at 200% text. Test latest OS and minimum versions. Confirm no app egress with traffic inspection.
 4. Targets on representative midrange phones are usable home in 2 seconds, save under 500 ms for 200 receipts, OCR under 12 seconds at p95. Evaluate at least 100 consented printed receipts across target currencies with manually checked ground truth. Target 90% exact total on clear supported prints. Record missing and wrong predictions separately. No accuracy claim until measured.

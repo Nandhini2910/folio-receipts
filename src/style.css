@@ -871,3 +871,109 @@ button.picker {
     width: 100%;
   }
 }
+.forecastHeading,
+.band,
+.repeat,
+.reductions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.forecastHeading {
+  color: #5023c4;
+  margin-bottom: 10px;
+}
+.band,
+.outcome {
+  border-radius: 14px;
+  background: #e2faf1;
+  color: #125842;
+  padding: 12px;
+  font-size: 0.87rem;
+}
+.projection + .projection,
+.repeat,
+.method {
+  border-top: 1px solid var(--line);
+}
+.projection .row > div,
+.repeat > div {
+  min-width: 0;
+}
+.signal,
+.limits {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  margin-top: 3px;
+}
+.limits {
+  text-align: right;
+  margin: -6px 0 12px;
+}
+.method summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.method summary::after {
+  content: "+";
+}
+.method[open] summary::after {
+  content: "−";
+}
+.forecast,
+.saving,
+.patterns,
+.pace {
+  overflow-wrap: anywhere;
+}
+.pace small,
+.patterns small {
+  font-weight: 740;
+}
+.pace h2 {
+  margin-top: 8px;
+}
+.pace p,
+.patterns p,
+.saving p {
+  font-size: 0.9rem;
+}
+.repeat {
+  padding: 14px 0;
+  font-size: 0.93rem;
+}
+.repeat:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.repeat > div:last-child {
+  text-align: right;
+  margin-left: auto;
+}
+.reductions {
+  margin: 12px 0;
+}
+.reductions button {
+  border-radius: 14px;
+  background: #f2f0ff;
+  flex: 1 0 3.15rem;
+  color: #5023c4;
+  min-width: 44px;
+}
+.reductions button[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+.outcome strong {
+  font-size: 1.12rem;
+}
+.outcome p {
+  margin: 4px 0 0;
+  color: inherit;
+}
