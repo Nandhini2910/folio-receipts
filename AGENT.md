@@ -58,3 +58,7 @@ Run npm run verify, npm run webkit and npm run corpus. Tests include simulated A
 ### Android launch diagnostics
 
 The hosted instrumented run reported keyDispatchingTimedOut after boot. The emulator now uses a smaller display, waits for launcher focus, installs the already verified packages and runs the same assertion directly through adb. Capture diagnostic logs on the fresh synthetic device. Do not treat compilation as evidence of launch.
+
+### Release-candidate evidence
+
+[Hosted job 160372609620](https://github.com/Nandhini2910/folio-receipts/actions/runs/51872448444/job/160372609620) passed the offline Android 15 launch assertion after launcher readiness and emulator configuration changes. Hosted web tests also passed. The test certificate matches the previous APK. The iOS job had no verified completion at recording time. Continue checking the native workflow and device-only gates before distribution.

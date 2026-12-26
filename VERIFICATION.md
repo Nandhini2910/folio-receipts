@@ -13,7 +13,7 @@
 |Android local build|Debug unit test passed. Instrumentation APK compiled. Debug and unsigned release APK, release AAB and both lint tasks built. Release lint reported 0 errors and 14 warnings on dependencies and resources.|
 |Package inspection|17 production assets matched across the debug package, release package, AAB and synchronized iOS web directory. Verified the installed plugin class list separately from shared configuration. Signature and zip alignment of the Android evaluation package passed.|
 |Production npm audit|Zero known vulnerabilities reported during this pass. Native SDKs need separate review.|
-|Hosted checks|The initial hosted Android emulator could not locate its virtual device. The macOS ARM job could not acquire a runner. The updated workflow uses an explicit virtual-device directory and a macOS Intel runner. Consult the [workflow runs](https://github.com/Nandhini2910/folio-receipts/actions/workflows/native.yml) for revision-specific results.|
+|Hosted checks|[Revision 992b529](https://github.com/Nandhini2910/folio-receipts/actions/runs/51872448444) passed both web and Android jobs. The Android 15 emulator launched the packaged WebView in airplane mode, found the ledger and scan controls, and checked the backup flag and packaged language data. This test does not capture a live photo. iOS qualification remains open pending verified Xcode and simulator results.|
 
 ## Evaluation APK
 
