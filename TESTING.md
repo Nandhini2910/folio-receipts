@@ -8,7 +8,7 @@ Use a clean checkout with Node 24. npm ci must succeed without editing the lockf
 
 |Command|What it checks|
 |---|---|
-|npm test|43 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
+|npm test|49 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
 |npm run verify|Unit and integration tests, TypeScript, production bundle, Chromium workflow, accessibility checks and injected failures.|
 |npx playwright install --with-deps webkit then npm run webkit|Replays the full workflow on WebKit against the existing production build.|
 |npm run capture|Refreshes the seven Chromium reference images. Review image diffs before accepting any new baseline. Run node gallery.mjs to write a standalone screen guide alongside the checkout.|

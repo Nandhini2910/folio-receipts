@@ -9,7 +9,7 @@ Folio is a single-user Android and iOS receipt tracker. A shared React interface
 |Read first|What it governs|
 |---|---|
 |[STEERING.md](STEERING.md)|Product priorities, engineering constraints and how to settle competing proposals|
-|[SPEC.md](SPEC.md)|Requirements F01–F12, invariants, acceptance examples and quality targets|
+|[SPEC.md](SPEC.md)|Requirements F01–F16, invariants, acceptance examples and quality targets|
 |[ARCHITECTURE.md](ARCHITECTURE.md)|Implementation boundaries, data flows, failure handling and deployment|
 |[DESIGN.md](DESIGN.md) and [reference](reference/)|Screen behavior, accessibility and visual examples|
 |[DECISIONS.md](DECISIONS.md)|Alternatives considered, trade-offs and evidence that could change a decision|
@@ -66,3 +66,7 @@ The hosted instrumented run reported keyDispatchingTimedOut after boot. The emul
 ## 2026-12-26 · 1.1 preview, F01–F16
 
 Owner requested a feature branch and explicit approval before merge. Work is isolated on feature/secure-itemised-folio. Android checks the system credential, with a separate test package to protect existing installations. Reviewed products, proportional discounts and fallback amounts feed the monthly breakdown and next-month estimate. Updated pickers, fixtures, regression coverage and docs. See VERIFICATION.md for measured results and pending device checks. Preserve a pre-upgrade backup for old clients.
+
+### 1.1 verification follow-up
+
+The 49 tests, Chromium, WebKit, corpus, native sync, Android compilation, lint and package checks passed. Hosted Android 15 confirmed offline unlock and relock on revision d34028b. See VERIFICATION.md for evidence and open hardware checks. No merge authorised.

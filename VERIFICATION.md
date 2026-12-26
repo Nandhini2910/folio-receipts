@@ -1,4 +1,19 @@
-# Verification record · Folio 1.0.1, Android build 2
+# Verification record · Folio 1.1.0, Android build 3
+
+[Branch test run at d34028b](https://github.com/Nandhini2910/folio-receipts/actions/runs/51874807389) · 26 December 2026 · Test distribution only
+
+|Check|Result|
+|---|---|
+|Unit and storage|49 passing tests, including old records, malformed items, discounts, mixed categories, calendar gaps, refunds and corrections.|
+|Browser and bridge|npm run verify and npm run webkit passed. GitHub web job passed. A mixed receipt was scanned, recategorised, saved and reopened. Tests checked product search, totals, forecast and JSON backup. Android permission denial for read, save and export was simulated. An additional 320 px check at 200% type found no horizontal overflow in the editor, list or picker.|
+|Synthetic recognition|A complete npm run corpus returned 100 of 100 expected totals, merchant names, dates and currencies. Host p95 was 1,991 ms. A 6,333,145-byte snapshot with 200 entries saved in 32 ms and reopened. Earlier interrupted runs were discarded. A separate six-image basket with three fonts, with and without pound signs, yielded 36 matching prices and categories and six totals of £13.65. These are generated images. Real-world accuracy is unmeasured.|
+|Android packages|Debug unit test, instrumentation compilation, preview, debug, unsigned release APK, release AAB and release lint passed. Lint reported 0 errors and 13 warnings, including lock background overdraw. Verification found identical copies of 17 bundled files across all Android packages and the synced iOS web directory. The preview has its own app ID, APK v2 test signature and verified zip alignment.|
+|Android emulator|[Android job](https://github.com/Nandhini2910/folio-receipts/actions/runs/51874807389/job/160380158129) passed in airplane mode on API 35. The debug app verified the lock cover, secure window flag, system credential confirmation, rendered controls, relock on pause, language data and backup exclusion.|
+|Outstanding|Verify the side-by-side preview on physical Android hardware with camera, picker, sharing and accessibility services. Browser and iOS do not implement Android device authentication. Track iOS compilation separately in the linked run. Production signing and store approval remain open.|
+
+Preview APK SHA-256 `6956e5263aa4e63d2b7f208a99d95d37d67b2fc630b68b92e7945df623b1092e`.
+
+## Historical baseline · Folio 1.0.1, Android build 2
 
 **Status — evaluation build.** Real purchase accuracy, physical devices and distribution signing remain open. The Android evaluation APK uses the release variant and the existing Android debug certificate. Keep private financial data off test devices.
 
