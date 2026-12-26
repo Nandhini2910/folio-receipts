@@ -643,3 +643,61 @@ nav button {
     width: 100%;
   }
 }
+.heroMain.longAmount > div {
+  width: 100%;
+}
+.longAmount img {
+  display: none;
+}
+@supports not (inset: 0) {
+  .backdrop {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+  }
+}
+@media (orientation: landscape) {
+  main {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+  .backdrop {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* Keep keyboard focus clear of the bottom dock and the dialog heading. */
+html {
+  scroll-padding-bottom: calc(112px + var(--bottom));
+}
+section {
+  scroll-padding: 86px 0 12px;
+}
+.sticky.between {
+  flex-wrap: nowrap;
+}
+.square,
+.month button:not(:nth-child(2)) {
+  flex-shrink: 0;
+}
+.month button:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+@media (max-height: 480px) {
+  .sticky {
+    position: static;
+  }
+  section {
+    scroll-padding-top: 12px;
+  }
+}
+@container (max-width: 18rem) {
+  .sticky {
+    position: static;
+  }
+  section {
+    scroll-padding-top: 12px;
+  }
+}

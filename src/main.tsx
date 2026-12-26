@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createRoot } from "react-dom/client";
 import { FocusTrap } from "focus-trap-react";
 import { App as Device } from "@capacitor/app";
@@ -54,7 +60,16 @@ import {
   type Entry,
 } from "./domain";
 import { save, read } from "./storage";
-import { photo, native, resize, scan, download } from "./device";
+import {
+  photo,
+  photoBlob,
+  purgeExports,
+  checkBackupPhoto,
+  native,
+  resize,
+  scan,
+  download,
+} from "./device";
 import "@fontsource-variable/manrope";
 import "./style.css";
 
@@ -133,7 +148,12 @@ function Modal({
     };
   }, []);
   return (
-    <FocusTrap focusTrapOptions={{ escapeDeactivates: false }}>
+    <FocusTrap
+      focusTrapOptions={{
+        escapeDeactivates: false,
+        returnFocusOnDeactivate: false,
+      }}
+    >
       <div
         className="backdrop"
         onKeyDown={(e) => {
@@ -159,10 +179,31 @@ function Folio({ initial }: { initial: Vault }) {
   const [v, setV] = useState(initial),
     [tab, setTab] = useState(0),
     [month, setMonth] = useState(today().slice(0, 7)),
-    [modal, setModal] = useState(""),
+    [modal, setModalState] = useState(""),
     [busy, setBusy] = useState(false),
     [info, setInfo] = useState(""),
     [progress, setProgress] = useState(0);
+  const opener = useRef<HTMLElement | null>(null);
+  function setModal(next: string) {
+    if (next && !modal)
+      opener.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+    setModalState(next);
+  }
+  useLayoutEffect(() => {
+    if (modal || busy || !opener.current) return;
+    const target = opener.current;
+    opener.current = null;
+    if (target !== document.body && target.isConnected)
+      target.focus({ preventScroll: true });
+    if (document.activeElement === document.body)
+      document
+        .querySelector<HTMLElement>('nav button[aria-current="page"]')
+        ?.focus({ preventScroll: true });
+  }, [modal, busy]);
+  const [scanNotice, setScanNotice] = useState("");
   const [query, setQuery] = useState(""),
     [category, setCategory] = useState("All categories"),
     [limit, setLimit] = useState(""),
@@ -210,7 +251,7 @@ function Folio({ initial }: { initial: Vault }) {
   function close() {
     if (lock.current) return;
     if (
-      modal === "Review" &&
+      (modal === "Review" || modal === "Monthly budget") &&
       dirty.current &&
       !confirm("Discard your unsaved changes?")
     )
@@ -219,6 +260,26 @@ function Folio({ initial }: { initial: Vault }) {
     setModal("");
     setDraft(null);
   }
+  const onRestored = useRef<(data: { dataUrl?: string }) => void>(() => {});
+  onRestored.current = (data) => {
+    if (!modal && !lock.current) void capture(photoBlob(data));
+  };
+  useEffect(() => {
+    if (!native) return;
+    void purgeExports();
+    const restored = Device.addListener("appRestoredResult", (result) => {
+      if (result.pluginId !== "Camera" || result.methodName !== "getPhoto")
+        return;
+      if (!result.success) {
+        setInfo("Camera interrupted. Try again.");
+        return;
+      }
+      onRestored.current(result.data);
+    });
+    return () => {
+      void restored.then((handle) => handle.remove());
+    };
+  }, []);
   useEffect(() => {
     if (!native) return;
     const handler = Device.addListener("backButton", () => {
@@ -305,13 +366,14 @@ function Folio({ initial }: { initial: Vault }) {
       },
     );
   }
-  async function capture(input: Blob | boolean) {
+  async function capture(input: Blob | boolean | Promise<Blob>) {
     job.current?.abort();
     const controller = new AbortController();
     job.current = controller;
     const { signal } = controller;
     try {
-      const file = typeof input === "boolean" ? await photo(input) : input;
+      const file =
+        typeof input === "boolean" ? await photo(input) : await input;
       if (signal.aborted) return;
       setProgress(0);
       setModal("Processing");
@@ -320,6 +382,20 @@ function Folio({ initial }: { initial: Vault }) {
       const text = await scan(image, signal, setProgress).catch(() => "");
       if (signal.aborted) return;
       const fields = parse(text, v.currency);
+      const warnings = [
+        !text.trim()
+          ? "No text recognized. Enter the details below."
+          : "Verify the suggestions before saving.",
+        !fields.cents ? "No reliable total found." : "",
+        !fields.date
+          ? "No valid date found. Using today."
+          : "Check the date. Numeric dates use month/day/year or year/month/day.",
+        "Check " + fields.currency + " and " + fields.category + ".",
+        /refund|return credit/i.test(text)
+          ? "Possible refund. Check the transaction type."
+          : "",
+      ];
+      setScanNotice(warnings.filter(Boolean).join(" "));
       review({
         id: newId(),
         image,
@@ -345,6 +421,7 @@ function Folio({ initial }: { initial: Vault }) {
     else (camera ? cam : gallery).current?.click();
   }
   function openLimit() {
+    dirty.current = false;
     setLimit(budget ? (budget / 100).toFixed(2) : "");
     setModal("Monthly budget");
   }
@@ -359,27 +436,44 @@ function Folio({ initial }: { initial: Vault }) {
     write({ ...v, budgets }, remove ? "Budget removed" : "Budget saved");
   }
   async function loadBackup(f: File) {
+    if (lock.current) return;
+    job.current?.abort();
+    const controller = new AbortController();
+    job.current = controller;
+    const { signal } = controller;
+    setModal("Checking backup");
     try {
       const next = validate(JSON.parse(await f.text()));
+      for (const entry of next.entries) {
+        if (signal.aborted) return;
+        if (entry.image) await checkBackupPhoto(entry.image);
+      }
+      if (signal.aborted) return;
+      setModal("Settings");
       if (
         confirm(
           "Replace all local records with " +
             next.entries.length +
             " receipts from this backup?",
         )
-      )
-        write(next, "Backup restored", () => {
+      ) {
+        await write(next, "Backup restored", () => {
           setMonth(today().slice(0, 7));
           go(0);
         });
+      }
     } catch {
+      if (signal.aborted) return;
+      setModal("Settings");
       alert("Invalid Folio backup. Your current data is unchanged.");
     }
   }
   const add = () => setModal("Add receipt");
   const balance = (
     <div className="hero">
-      <div className="heroMain">
+      <div
+        className={money(net).length > 10 ? "heroMain longAmount" : "heroMain"}
+      >
         <div>
           <strong>Net spending · {v.currency}</strong>
           <h1
@@ -498,7 +592,7 @@ function Folio({ initial }: { initial: Vault }) {
   );
   return (
     <>
-      <main inert={!!modal}>
+      <main inert={!!modal || busy} aria-hidden={modal ? true : undefined}>
         <header className="between">
           <div className="brand">
             <span>
@@ -662,7 +756,7 @@ function Folio({ initial }: { initial: Vault }) {
           Stored on this device
         </footer>
       </main>
-      <nav inert={!!modal}>
+      <nav inert={!!modal || busy} aria-hidden={modal ? true : undefined}>
         {pages.map((page, i) => {
           const Icon = nav[i];
           return (
@@ -749,11 +843,23 @@ function Folio({ initial }: { initial: Vault }) {
               </footer>
             </>
           )}
+          {modal === "Checking backup" && (
+            <>
+              <p role="status">Validating receipts and photos…</p>
+              <button className="secondary" onClick={close}>
+                Cancel restore
+              </button>
+            </>
+          )}
           {modal === "Processing" && (
             <div className="intro">
               <ScanLine size={48} />
               <p role="status">Reading receipt… {progress}%</p>
-              <progress value={progress} max="100" />
+              <progress
+                aria-label="Recognition progress"
+                value={progress}
+                max="100"
+              />
               <button className="secondary" onClick={close}>
                 Cancel scan
               </button>
@@ -773,7 +879,10 @@ function Folio({ initial }: { initial: Vault }) {
                   required
                   placeholder="0.00"
                   value={limit}
-                  onChange={(e) => setLimit(e.target.value)}
+                  onChange={(e) => {
+                    dirty.current = true;
+                    setLimit(e.target.value);
+                  }}
                 />
               </label>
               <button className="primary" disabled={busy}>
@@ -859,6 +968,7 @@ function Folio({ initial }: { initial: Vault }) {
                     )
                   )
                     write(empty(), "Local data cleared", () => {
+                      void purgeExports(true);
                       setMonth(today().slice(0, 7));
                       go(0);
                     });
@@ -886,13 +996,7 @@ function Folio({ initial }: { initial: Vault }) {
                   >
                     <img alt="Receipt" src={draft.image} />
                   </button>
-                  {!edit && (
-                    <p className="notice">
-                      {draft.text
-                        ? "Check the suggested total, currency and date. Missing dates default to today."
-                        : "No text recognized. Enter the details below."}
-                    </p>
-                  )}
+                  {!edit && <p className="notice">{scanNotice}</p>}
                   {draft.text && (
                     <details>
                       <summary>Scanned text</summary>
@@ -1009,8 +1113,11 @@ read()
   .then((initial) => root.render(<Folio initial={initial} />))
   .catch(() =>
     root.render(
-      <main>
+      <main role="alert">
         Could not open local storage. Check available space and reload Folio.
+        <button className="primary" onClick={() => location.reload()}>
+          Retry
+        </button>
       </main>,
     ),
   );

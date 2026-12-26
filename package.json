@@ -1,6 +1,6 @@
 {
   "name": "folio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Offline receipt scanner and spending tracker for Android and iOS",
   "scripts": {
     "test": "tsx --test tests/*.test.ts",
@@ -8,13 +8,14 @@
     "dev": "node assets.mjs && vite",
     "sync": "npm run build && cap sync",
     "ui": "node tests/ui.mjs",
-    "verify": "npm test && npm run build && npm run ui && node tests/resilience.mjs",
+    "verify": "npm test && npm run build && npm run ui && node tests/resilience.mjs && node tests/acceptance.mjs && node tests/layout.mjs && node tests/bridge.mjs",
     "capture": "node tests/ui.mjs --capture",
     "check-apk": "node tests/package.mjs",
-    "webkit": "node tests/ui.mjs webkit",
+    "webkit": "node tests/ui.mjs webkit && node tests/acceptance.mjs webkit && node tests/layout.mjs webkit",
     "docs": "node scripts/readme.mjs",
     "docs:check": "node scripts/readme.mjs --check",
-    "pretest": "npm run docs:check"
+    "pretest": "npm run docs:check",
+    "corpus": "node tests/corpus.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",

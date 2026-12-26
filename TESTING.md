@@ -8,7 +8,7 @@ Use a clean checkout with Node 24. npm ci must succeed without editing the lockf
 
 |Command|What it checks|
 |---|---|
-|npm test|16 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
+|npm test|43 named tests including over 7,000 decimal round trips and 2,400 calendar round trips. Uses fake IndexedDB for competing writers.|
 |npm run verify|Unit and integration tests, TypeScript, production bundle, Chromium workflow, accessibility checks and injected failures.|
 |npx playwright install --with-deps webkit then npm run webkit|Replays the full workflow on WebKit against the existing production build.|
 |npm run capture|Refreshes the seven Chromium reference images. Review image diffs before accepting any new baseline. Run node gallery.mjs to write a standalone screen guide alongside the checkout.|
@@ -44,4 +44,19 @@ Use a clean checkout with Node 24. npm ci must succeed without editing the lockf
 ## Status
 This is a development build. See VERIFICATION.md for the executed checks. No production sign-off or real-world accuracy estimate is implied.
 
-Run ./verify.sh web, ./verify.sh android or ./verify.sh ios to execute the clean-install gates on a prepared runner. No hosted runners are scheduled automatically.
+Run ./verify.sh web, ./verify.sh android or ./verify.sh ios to execute the clean-install gates on a prepared runner. The GitHub workflow runs on relevant pushes to main and supports manual runs.
+
+## 1.0.1 regression matrix
+
+|Track|Executable evidence|Failure conditions|
+|---|---|---|
+|Logic and persistence|tests/domain.test.ts|Unexpected monetary rounding, duplicate misses, mixed currencies, wrong charge priority, invalid imports, stale writes or aborts escaping recovery|
+|Customer workflows|tests/ui.mjs and tests/acceptance.mjs in Chromium and WebKit|Mismatched totals, wrong destination after moving a receipt, incorrect prior-month comparison, broken filter reset, lost data after cancel, unavailable manual fallback|
+|Responsive UI and transitions|tests/layout.mjs in both engines|Horizontal scroll, clipped controls, small buttons, misplaced dock and focus loss through opening, switching and closing dialogs. Includes 320×350, landscape, 200% scaling and reduced motion. Chromium also traverses review controls in both directions.|
+|Storage and interruption|tests/resilience.mjs|Blank or corrupt photos, invalid input, quota failure, retry and rapid duplicate submission|
+|Native boundary simulation|tests/bridge.mjs|Permissions, picker cancellation, activity recovery, hardware Back, native data URL recognition, CSV and JSON sharing, share failure and cancellation, cache cleanup|
+|Synthetic recognition|npm run corpus|100 canvas receipts through the actual OCR and parser, with six currencies, varying fonts and small rotations. Also commits and reloads 200 entries with a repeated synthetic photo. Record wrong and missing totals separately.|
+|Packaging|npm run check-apk -- --release|Compare web assets across debug APK, unsigned release APK, AAB and synchronized iOS project. Verify debug signature, app metadata and synchronized privacy configuration.|
+|Hosted native checks|.github/workflows/native.yml|Clean Android build and offline emulator launch, unsigned iPhone compilation, simulator start, browser suites. Review each job result and inspect the simulator capture before approval.|
+
+For an independent clean pass run npm ci first. The browser tests use temporary isolated databases, injected faults and synthetic records. Never infer field accuracy from the generated sample or hardware behavior from a mock. The physical-device matrix above remains mandatory.

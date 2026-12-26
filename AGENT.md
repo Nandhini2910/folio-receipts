@@ -46,3 +46,11 @@ For each change record the date or release, requirement IDs, change and rational
 ## Native regression preparation
 
 F01–F03 and F11. Replaced the template unit test and incorrect sample application ID with checks for the installed Folio package, backup policy, model bytes and rendered WebView. The iOS validation path compiles a device release without signing and exercises first launch on a simulator. A successful simulator launch still requires physical camera and library checks. Confirm actual runner outcomes in VERIFICATION.md. The README now explains Android installation and why a network backend is unnecessary.
+
+## 1.0.1 regression and customer readiness
+
+F01–F12 were reviewed across three independent tracks covering domain logic, responsive UI and native integration. The initial added tests failed on payment lines, currency prefixes, duplicate whitespace and malformed JPEG backups. Follow-up coverage exposed transaction abort handling, unrelated dates and additional split-tender cases. The parser now ranks labeled charges and keeps ambiguous predictions under user review. Import decodes each embedded image before replacement. A failed save leaves the draft available for retry.
+
+Keyboard checks exposed hidden focus and a lost return target. Short screens now use a non-sticky header and the opener regains focus after dismissal. Native camera results survive Android activity recreation without replacing edits. Share cancellation no longer reports a failed export. Grant a short cache retention period to Android receivers because the chooser can close before a recipient reads the file. Limit file sharing paths, disable bridge logging and enable zoom. The app remains local-only.
+
+Run npm run verify, npm run webkit and npm run corpus. Tests include simulated Android and iOS bridges. Use verify.sh android on a prepared clean runner to check native packaging. Track the actual build and qualification state in VERIFICATION.md. Physical devices, field accuracy and signing are separate release gates.

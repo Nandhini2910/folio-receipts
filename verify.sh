@@ -7,8 +7,8 @@ npm run webkit
 npx cap sync
 case "${1:-web}" in
   android)
-    (cd android && ./gradlew assembleDebug app:lintDebug)
-    npm run check-apk
+    (cd android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease :app:lintDebug :app:lintRelease)
+    npm run check-apk -- --release
     ;;
   ios)
     xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

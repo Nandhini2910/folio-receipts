@@ -1,6 +1,6 @@
 # Folio
 
-**Development build** · Android debug package verified · iOS device qualification pending
+**1.0.1 release candidate** · Device qualification and production signing pending
 
 [Agent handbook](AGENT.md) · [Project steering](STEERING.md) · [Architecture](ARCHITECTURE.md) · [Verification report](VERIFICATION.md)
 
@@ -37,9 +37,9 @@ Use JDK 21, Android SDK platform 35, build-tools 35.0.0 and platform-tools. Set 
 ```sh
 npm run sync
 cd android
-./gradlew assembleDebug
+./gradlew :app:assembleDebug :app:assembleRelease :app:bundleRelease
 cd ..
-npm run check-apk
+npm run check-apk -- --release
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
@@ -66,7 +66,7 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
-Native regression checks now cover the packaged model and ledger launch. Android installation and offline operation are described above. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
+Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 
@@ -153,6 +153,14 @@ Manual entry starts directly at review. Native capture uses the Camera plugin. T
 Install dependencies from package-lock.json. Run npm run sync to stage local assets, check types, bundle with Vite and refresh both native projects. Build Android with Gradle and iOS with Xcode and Swift Package Manager. Run npm run check-apk after building Android to compare every production asset in the APK and iOS project with dist. The comparison covers file contents. Hardware tests must also verify execution, permissions and OS behavior.
 
 Review [testing](TESTING.md), [verification](VERIFICATION.md) and [trade-offs](DECISIONS.md) before release. Separate private signing material from source. No background analytics, server keys or hosted OCR endpoint are required.
+
+### Release 1.0.1 hardening
+
+- The Camera bridge returns a size-constrained JPEG data URL for both camera and photo library. Android can deliver the result after recreating the app. Handle it only while idle so a restored image cannot overwrite a live form. The 20 MiB limit is checked on the blob reaching Folio, after native conversion or before browser decoding. Release builds and debug builds disable Capacitor bridge logging.
+- Charge selection considers adjacent values, a standalone price on the next line and the currency of the chosen charge. It ignores unrelated dates, reversals and payment metadata where detectable. Ambiguous amounts stay editable. Some receipt layouts still require manual correction.
+- A restore checks every embedded JPEG before prompting for replacement. Canceling during validation invalidates the pending result. Failed persistence settles both the request and the IndexedDB transaction before returning control to the user.
+- Native exports use a dedicated cache folder. Failed or canceled exports request immediate cleanup. Successful Android shares retain a readable copy for ten minutes so a receiving app can open it. Cleanup runs on a timer and again at launch for expired files. Timers can be suspended and OS cache cleanup is best effort. Successful iOS shares request immediate cleanup. Erasing the ledger also requests removal of cached exports. Copies outside Folio remain under the recipient's control.
+- The compact layout respects landscape cutouts and adapts to large type and a short viewport. Dismissing a dialog restores keyboard focus to its opener when available. Both native shells permit zoom.
 
 ## Folio • Product and engineering specification
 Version 1.0 | Baseline for Android and iOS | Personal expense tracking

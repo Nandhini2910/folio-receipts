@@ -1,23 +1,26 @@
-# Verification record · Folio 1.0 development build
+# Verification record · Folio 1.0.1, Android build 2
 
-Application commit 657df6c2e25a67f266c15eb2a326f859b8d16b7e. Documentation may be committed afterward. Linux x86-64, Node 24, Java 21, Android SDK 35. Browser tests ran against the production web bundle. The last Android-only changes were followed by Gradle, lint, signature and package checks.
+**Status — evaluation build.** Real purchase accuracy, physical devices and distribution signing remain open. The Android evaluation APK uses the release variant and the existing Android debug certificate. Keep private financial data off test devices.
 
-|Check|Result|
+|Scope|Evidence|
 |---|---|
-|TypeScript and Vite production build|Passed. Vite ignored two use-client module directives in Lucide.|
-|Domain and persistence|16 passed, 0 skipped.|
-|Chromium and Playwright WebKit|Both full journeys passed. The local synthetic receipt returned GREEN MARKET and 18.25. No off-origin requests observed in the instrumented page.|
-|Responsive and accessibility|No axe violations under tested WCAG rules on seven states per engine. Four primary screens checked for page overflow at five widths.|
-|Chromium fault injection|Passed corrupt image, empty OCR, discard, invalid precision, failed save with retry, double submit, maximum amount and 200% root text width tests.|
-|Native synchronization|Android and Swift Package Manager project generated. Both Apple property lists parsed successfully.|
-|Android debug build|Gradle assembleDebug passed. Signature v2 verified. Application ID app.folio.ledger, minimum API 24 and target API 35.|
-|APK parity|17 of 17 production files matched byte for byte across dist, debug APK and iOS web assets.|
-|Android lint|0 errors, 15 warnings reported. These include dependency versions, generated resources, splash densities and a backup configuration advisory. The manifest disables backup and specifies rules for Android 12 and later. Review before distribution.|
-|Production npm dependency audit|0 known vulnerabilities returned during development. This does not cover all native dependencies.|
-|Xcode build, device launch, field accuracy, battery, traffic capture and performance targets|Pending. Linux does not provide Xcode. No physical devices or labeled field set were available.|
+|Domain, parsing and persistence|43 tests passed including competing totals, partial payments, ambiguous dates, currency labels, malformed JPEG envelopes, duplicate spacing, stale writers and transaction aborts.|
+|Chromium and WebKit|Receipt journeys, review, edit, cancellation, refunds, cross-year and currency moves, search, budgets, CSV, backup and restore passed. Automated axe checks cover seven states.|
+|Layout and keyboard|Both engines passed checks for widths from 320 to 1280, landscape and type scaling through 200%. Chromium also checked forward and reverse focus traversal.|
+|Native bridge simulation|Both platform mocks passed permission denial, canceled picker, actual JPEG OCR, export handoff and error handling. Android mock covered restored camera results and Back. These simulations do not exercise vendor hardware.|
+|OCR experiment|100 synthetic printed receipts, 100 correct totals, zero missing or wrong totals. Merchant, date and currency matched all 100 fixtures. Chromium host p95 OCR time 7,576 ms. This is a single generated layout family with varying fonts, rotations and values. It does not establish real-world accuracy.|
+|Storage experiment|A 6,333,145 byte vault with 200 entries and a repeated synthetic image saved in 86 ms on the Linux host. Reopened and checked every photo and the net sum. This is not a device performance claim.|
+|Android local build|Debug unit test passed. Instrumentation APK compiled. Debug and unsigned release APK, release AAB and both lint tasks built. Release lint reported 0 errors and 14 warnings on dependencies and resources.|
+|Package inspection|17 production assets matched across the debug package, release package, AAB and synchronized iOS web directory. Verified the installed plugin class list separately from shared configuration. Signature and zip alignment of the Android evaluation package passed.|
+|Production npm audit|Zero known vulnerabilities reported during this pass. Native SDKs need separate review.|
+|Hosted checks|The initial hosted Android emulator could not locate its virtual device. The macOS ARM job could not acquire a runner. The updated workflow uses an explicit virtual-device directory and a macOS Intel runner. Consult the [workflow runs](https://github.com/Nandhini2910/folio-receipts/actions/workflows/native.yml) for revision-specific results.|
 
-APK SHA-256
+## Evaluation APK
 
-    511fe752efdd5e4968866c98e7fe8ba0bd87451c282645f3959e5f7f5f7e38ca
+Folio-Android.apk SHA-256
 
-The debug APK contains a development signature. Use synthetic or non-sensitive test data. Follow TESTING.md before a store release.
+    565c389214a76ea1a70a4bc0c9116708b8a086e0f7a1ab0fc1b7268292fb14cd
+
+## Before store release
+
+Complete the physical Android and iPhone checks in [TESTING.md](TESTING.md), including cold launch in airplane mode, native permissions, camera, real sharing destinations, accessibility, upgrade, storage pressure and egress inspection. Benchmark at least 100 independently labeled, consented receipts. Sign with owner-controlled distribution credentials and verify store eligibility. No signing keys belong in this repository.

@@ -2,5 +2,7 @@
   "appId": "app.folio.ledger",
   "appName": "Folio",
   "webDir": "dist",
+  "loggingBehavior": "none",
+  "zoomEnabled": true,
   "android": { "adjustMarginsForEdgeToEdge": "auto" }
 }

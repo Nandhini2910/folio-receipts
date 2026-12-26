@@ -8,12 +8,33 @@ export async function photo(camera: boolean) {
   const result = await Camera.getPhoto({
     quality: 92,
     width: 2200,
+    height: 2200,
     source: camera ? CameraSource.Camera : CameraSource.Photos,
-    resultType: CameraResultType.Uri,
+    resultType: CameraResultType.DataUrl,
     correctOrientation: true,
     saveToGallery: false,
   });
-  return (await fetch(result.webPath!)).blob();
+  return photoBlob(result);
+}
+export async function photoBlob(result: { dataUrl?: string }) {
+  if (!result?.dataUrl?.startsWith("data:image/jpeg;base64,"))
+    throw Error("No receipt returned");
+  return (await fetch(result.dataUrl)).blob();
+}
+export async function checkBackupPhoto(uri: string) {
+  const img = new Image();
+  img.src = uri;
+  try {
+    await img.decode();
+    if (
+      !img.naturalWidth ||
+      !img.naturalHeight ||
+      Math.max(img.naturalWidth, img.naturalHeight) > 2200
+    )
+      throw Error("Invalid receipt dimensions");
+  } finally {
+    img.removeAttribute("src");
+  }
 }
 export async function resize(file: Blob) {
   if (file.size > 20 * 1024 * 1024)
@@ -25,13 +46,16 @@ export async function resize(file: Blob) {
     await img.decode();
     const c = document.createElement("canvas");
     const factor = Math.min(1, 2200 / Math.max(img.width, img.height));
-    c.width = img.width * factor;
-    c.height = img.height * factor;
+    c.width = Math.max(1, Math.round(img.width * factor));
+    c.height = Math.max(1, Math.round(img.height * factor));
     const ctx = c.getContext("2d")!;
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.86);
+    const jpeg = c.toDataURL("image/jpeg", 0.86);
+    if (!jpeg.startsWith("data:image/jpeg;base64,"))
+      throw Error("Image conversion failed");
+    return jpeg;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -51,6 +75,10 @@ export async function scan(
     const url = URL.createObjectURL(
       new Blob([await asset(name)], { type: "application/javascript" }),
     );
+    if (done || signal.aborted) {
+      URL.revokeObjectURL(url);
+      throw Error("Scan cancelled");
+    }
     urls.push(url);
     return url;
   }
@@ -102,19 +130,59 @@ export async function scan(
     urls.forEach((url) => URL.revokeObjectURL(url));
   }
 }
+const exportFolder = "folio-exports";
+const retentionMs = 10 * 60 * 1000;
+async function removeExport(path: string) {
+  await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(
+    () => undefined,
+  );
+}
+export async function purgeExports(all = false) {
+  if (!native) return;
+  try {
+    const { files } = await Filesystem.readdir({
+      path: exportFolder,
+      directory: Directory.Cache,
+    });
+    for (const file of files) {
+      const timestamp = /^Folio-(\d+)\.(csv|json)$/.exec(file.name)?.[1];
+      if (!timestamp) continue;
+      const remaining = Number(timestamp) + retentionMs - Date.now();
+      const path = exportFolder + "/" + file.name;
+      if (all || remaining <= 0) await removeExport(path);
+      else
+        window.setTimeout(
+          () => void removeExport(path),
+          Math.min(retentionMs, remaining),
+        );
+    }
+  } catch {
+    // The directory may not exist yet or the OS may have cleared its cache.
+  }
+}
 export async function download(data: string, ext: "csv" | "json") {
   const name = "Folio-" + Date.now() + "." + ext;
   if (native) {
+    const path = exportFolder + "/" + name;
     const { uri } = await Filesystem.writeFile({
-      path: name,
+      path,
+      recursive: true,
       directory: Directory.Cache,
       data,
       encoding: Encoding.UTF8,
     });
+    let handedOff = false;
     try {
       await Share.share({ files: [uri], title: "Export Folio" });
+      handedOff = true;
+    } catch (error) {
+      if (!/^share cancel(?:l)?ed$/i.test((error as Error).message))
+        throw error;
     } finally {
-      await Filesystem.deleteFile({ path: name, directory: Directory.Cache });
+      // A receiving Android activity can read the granted URI after the chooser returns.
+      if (handedOff && Capacitor.getPlatform() === "android")
+        window.setTimeout(() => void removeExport(path), retentionMs);
+      else await removeExport(path);
     }
   } else {
     const link = document.createElement("a");
