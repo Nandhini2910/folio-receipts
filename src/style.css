@@ -977,3 +977,42 @@ button.picker {
   margin: 4px 0 0;
   color: inherit;
 }
+.cloudLogin {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: max(28px, env(safe-area-inset-top)) 18px 36px;
+}
+.cloudLogin .hero {
+  display: block;
+}
+.cloudLogin h1 {
+  margin: 12px 0 6px;
+  font-size: 30px;
+}
+.cloudLogin p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.cloudLogin .hero p {
+  color: white;
+}
+.cloudLogin form {
+  background: white;
+  margin-top: 16px;
+  padding: 22px;
+  border-radius: 24px;
+}
+.cloudLogin label {
+  display: block;
+  margin: 16px 0;
+  font-size: 14px;
+}
+.cloudLogin input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+}
+.cloudLogin [role="alert"] {
+  color: #a02138;
+}

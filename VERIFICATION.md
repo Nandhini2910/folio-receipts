@@ -1,5 +1,11 @@
 # Verification record · Folio 1.2.0, Android build 4
 
+## Android Cloud 1.3
+
+The 62 existing unit tests and the Chromium and WebKit regression suites passed. All 100 synthetic OCR totals, merchants, dates and currencies matched. The cloud suite passed in Chromium and WebKit with the shipping SQL on local PostgreSQL via PGlite and simulated HTTP authentication. Coverage includes isolation, rollback, revision conflicts, sign-in, token renewal, a failed save and retry, restore, image retrieval, full export, erase and logout. This does not measure recognition on real or damaged receipts.
+
+Local PostgreSQL and browser checks are distinct from hosted Supabase or physical Android acceptance. The old release evidence below applies to local builds only.
+
 26 December 2026 • [Revision 567b475](https://github.com/Nandhini2910/folio-receipts/commit/567b475a59b41f2ac1794629fb8319beee00c095) • [Hosted checks](https://github.com/Nandhini2910/folio-receipts/actions/runs/51932633021)
 
 |Scope|Result|

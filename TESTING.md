@@ -1,5 +1,9 @@
 # Test strategy and release evidence
 
+## Cloud checks
+
+Run npm run cloud:test and npm run cloud:test -- webkit. PGlite executes the migration against synthetic auth identities. Playwright simulates the Auth and PostgREST transport to exercise real UI flows, RPCs, RLS, retries, stale writes, photo transfer, account erase and sign-out. For a hosted deployment repeat with two synthetic accounts, verify anonymous access denial, owner isolation, token refresh, rollback, uploads, deletion and network loss on Android. Do not use personal data for qualification.
+
 ## What counts as a pass
 A correct-looking screen can hide an incorrect charge. The primary oracle is a saved, reopened and exported ledger whose cents reconcile with independent examples in SPEC.md. A successful scan only produces a draft. A wrong or uncertain reading must be correctable without silently changing history. No critical privacy, financial or data loss defect is acceptable at release. Production approval also requires the device and performance gates below.
 

@@ -67,7 +67,8 @@ import {
   type Vault,
   type Entry,
 } from "./domain";
-import { save, read } from "./storage";
+import { CloudLogin } from "./CloudLogin";
+import type { CloudLedger } from "./cloud";
 import {
   photo,
   photoBlob,
@@ -692,7 +693,7 @@ function ForecastPanel({
   );
 }
 
-function Folio({ initial }: { initial: Vault }) {
+function Folio({ initial, cloud }: { initial: Vault; cloud?: CloudLedger }) {
   const [v, setV] = useState(initial),
     [tab, setTab] = useState(0),
     [month, setMonth] = useState(today().slice(0, 7)),
@@ -812,19 +813,31 @@ function Folio({ initial }: { initial: Vault }) {
       void handler.then((x) => x.remove());
     };
   });
-  async function write(next: Vault, message: string, after?: () => void) {
+  async function write(
+    next: Vault,
+    message: string,
+    after?: () => void,
+    replace = false,
+  ) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
     try {
       await requireAccess();
-      setV(await save(next));
+      setV(
+        cloud
+          ? await cloud.save(next, replace)
+          : await (await import("./storage")).save(next),
+      );
       setModal("");
       setDraft(null);
       setInfo(message);
       after?.();
     } catch (e) {
-      alert("Nothing saved. " + (e as Error).message);
+      alert(
+        (cloud ? "Save unconfirmed. " : "Nothing saved. ") +
+          (e as Error).message,
+      );
     } finally {
       setBusy(false);
       lock.current = false;
@@ -835,7 +848,23 @@ function Folio({ initial }: { initial: Vault }) {
     const t = setTimeout(() => setInfo(""), 2600);
     return () => clearTimeout(t);
   }, [info]);
-  function review(entry?: Entry) {
+  async function review(entry?: Entry) {
+    if (lock.current) return;
+    if (entry && cloud?.hasPhoto(entry.id)) {
+      const controller = new AbortController();
+      job.current = controller;
+      setModal("Loading photo");
+      try {
+        entry = await cloud.review(entry);
+        if (controller.signal.aborted) return;
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setModal("");
+          alert((error as Error).message);
+        }
+        return;
+      }
+    }
     const e: Entry = entry || {
       id: newId(),
       merchant: "",
@@ -978,15 +1007,24 @@ function Folio({ initial }: { initial: Vault }) {
       setModal("Settings");
       if (
         confirm(
-          "Replace all local records with " +
+          (cloud
+            ? "Replace all cloud records and budgets with "
+            : "Replace all local records with ") +
             next.entries.length +
-            " receipts from this backup?",
+            (next.entries.length === 1
+              ? " receipt from this backup?"
+              : " receipts from this backup?"),
         )
       ) {
-        await write(next, "Backup restored", () => {
-          setMonth(today().slice(0, 7));
-          go(0);
-        });
+        await write(
+          next,
+          "Backup restored",
+          () => {
+            setMonth(today().slice(0, 7));
+            go(0);
+          },
+          true,
+        );
       }
     } catch {
       if (signal.aborted) return;
@@ -1295,7 +1333,7 @@ function Folio({ initial }: { initial: Vault }) {
         )}
         <footer>
           <ShieldCheck size={16} />
-          Stored on this device
+          {cloud ? "Cloud storage · online saves" : "Stored on this device"}
         </footer>
       </main>
       <nav inert={!!modal || busy} aria-hidden={modal ? true : undefined}>
@@ -1381,9 +1419,14 @@ function Folio({ initial }: { initial: Vault }) {
               </button>
               <footer>
                 <ShieldCheck size={18} />
-                Scanned privately on your device
+                {cloud
+                  ? "Scan on device · save to cloud"
+                  : "Scanned privately on your device"}
               </footer>
             </>
+          )}
+          {modal === "Loading photo" && (
+            <p role="status">Opening the original cloud photo…</p>
           )}
           {modal === "Checking backup" && (
             <>
@@ -1446,9 +1489,55 @@ function Folio({ initial }: { initial: Vault }) {
           {modal === "Settings" && (
             <>
               <p>
-                Records live on this device. Back up before uninstalling or
-                clearing storage. Exports are unencrypted. Keep them private.
+                {cloud
+                  ? "Receipts, photos and budgets live in your cloud account. Refresh to see changes from other devices."
+                  : "Records live on this device. Back up before uninstalling or clearing storage."}{" "}
+                Exports are unencrypted. Keep them private.
               </p>
+              {cloud && (
+                <>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (lock.current) return;
+                      lock.current = true;
+                      setBusy(true);
+                      try {
+                        await requireAccess();
+                        setV(await cloud.read());
+                        setModal("");
+                        setInfo("Cloud records refreshed");
+                      } catch (e) {
+                        alert((e as Error).message);
+                      } finally {
+                        lock.current = false;
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Refresh cloud records
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() => {
+                      if (lock.current) return;
+                      root.render(<main>Signing out…</main>);
+                      void cloud
+                        .logout()
+                        .catch(() =>
+                          alert(
+                            "Signed out on this device. Could not confirm server sign-out.",
+                          ),
+                        )
+                        .finally(() => location.reload());
+                    }}
+                  >
+                    Sign out
+                  </button>
+                </>
+              )}
               <div className="field">
                 Report currency
                 <Select
@@ -1473,11 +1562,24 @@ function Folio({ initial }: { initial: Vault }) {
               </button>
               <button
                 className="secondary"
-                onClick={() =>
-                  download(JSON.stringify(v), "json").catch(() =>
-                    alert("Backup incomplete."),
-                  )
-                }
+                disabled={busy}
+                onClick={async () => {
+                  if (lock.current) return;
+                  lock.current = true;
+                  setBusy(true);
+                  try {
+                    await requireAccess();
+                    await download(
+                      JSON.stringify(cloud ? await cloud.backup(v) : v),
+                      "json",
+                    );
+                  } catch {
+                    alert("Backup incomplete.");
+                  } finally {
+                    lock.current = false;
+                    setBusy(false);
+                  }
+                }}
               >
                 <Download />
                 Back up with images
@@ -1498,26 +1600,34 @@ function Folio({ initial }: { initial: Vault }) {
                 />
               </details>
               <p>
-                Restoring replaces all receipts and budgets. Device backups may
-                also retain copies.
+                Restoring replaces all receipts and budgets.{" "}
+                {cloud
+                  ? "Keep your old app until you verify the import after signing back in."
+                  : "Device backups may also retain copies."}
               </p>
               <button
                 className="danger"
                 onClick={() => {
                   if (
                     confirm(
-                      "Permanently erase all receipts, photos, and budgets on this device?",
+                      cloud
+                        ? "Permanently erase all cloud receipts, photos and budgets across devices?"
+                        : "Permanently erase all receipts, photos, and budgets on this device?",
                     )
                   )
-                    write(empty(), "Local data cleared", () => {
-                      void purgeExports(true);
-                      setMonth(today().slice(0, 7));
-                      go(0);
-                    });
+                    write(
+                      empty(),
+                      cloud ? "Cloud data cleared" : "Local data cleared",
+                      () => {
+                        void purgeExports(true);
+                        setMonth(today().slice(0, 7));
+                        go(0);
+                      },
+                    );
                 }}
               >
                 <Trash2 />
-                Erase local data
+                {cloud ? "Erase cloud data" : "Erase local data"}
               </button>
             </>
           )}
@@ -1658,8 +1768,18 @@ function Folio({ initial }: { initial: Vault }) {
 }
 const root = createRoot(document.getElementById("root")!);
 requireAccess(true)
-  .then(() => read())
-  .then((initial) => root.render(<Folio initial={initial} />))
+  .then(async (cloud) => {
+    if (cloud)
+      root.render(
+        <CloudLogin
+          open={(client, initial) =>
+            root.render(<Folio cloud={client} initial={initial} />)
+          }
+        />,
+      );
+    else
+      root.render(<Folio initial={await (await import("./storage")).read()} />);
+  })
   .catch(() =>
     root.render(
       <main role="alert">

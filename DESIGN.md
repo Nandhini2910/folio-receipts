@@ -1,4 +1,8 @@
 # Folio • Interface and interaction reference
+
+## Cloud edition
+
+After Android unlock, show sign-in with the destination and connection requirements. Cloud storage is labeled on the dashboard and settings. Keep photo loading cancellable and distinguish a failed or uncertain save from success. Offer refresh, sign-out and clearly scoped cloud erase separately. Migration is explicit through backup and restore.
 Version 1.0 | Companion to SPEC.md | Light theme
 
 ## Art direction

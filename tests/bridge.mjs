@@ -76,7 +76,7 @@ function installBridge(platform) {
       switch (plugin + "." + method) {
         case "LedgerAccess.ready":
           if (sessionStorage.getItem("deny")) throw Error("locked");
-          return {};
+          return { cloud: sessionStorage.getItem("edition") === "cloud" };
         case "LedgerAccess.check":
           if (mock.locked) throw Error("locked");
           return {};
@@ -256,6 +256,10 @@ try {
     assert.match(writes[1].data, /USD,18\.25/);
     assert.deepEqual(errors, []);
     if (platform === "android") {
+      await page.evaluate(() => sessionStorage.setItem("edition", "cloud"));
+      await page.reload();
+      await page.getByLabel("Password").waitFor();
+      assert.equal(await page.locator("nav").count(), 0);
       await page.evaluate(() => sessionStorage.setItem("deny", "1"));
       await page.reload();
       await page.getByRole("alert").waitFor();

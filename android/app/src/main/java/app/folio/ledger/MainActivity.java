@@ -9,6 +9,7 @@ import android.view.WindowManager;
 import android.widget.TextView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
@@ -33,7 +34,7 @@ public class MainActivity extends BridgeActivity {
         @PluginMethod public void ready(PluginCall call) {
             MainActivity activity = (MainActivity) getActivity();
             activity.runOnUiThread(() -> {
-                if (activity.authorized) call.resolve();
+                if (activity.authorized) call.resolve(activity.edition());
                 else activity.pending = call;
             });
         }
@@ -48,6 +49,12 @@ public class MainActivity extends BridgeActivity {
         addContentView(cover, new ViewGroup.LayoutParams(-1, -1));
         cover.findViewById(R.id.unlock).setOnClickListener(v -> unlock());
         lock();
+    }
+
+    private JSObject edition() {
+        JSObject result = new JSObject();
+        result.put("cloud", getPackageName().endsWith(".cloud"));
+        return result;
     }
 
     private void lock() {
@@ -114,7 +121,7 @@ public class MainActivity extends BridgeActivity {
         cover.setVisibility(View.GONE);
         bridge.getWebView().setVisibility(View.VISIBLE);
         if (pending != null) {
-            pending.resolve();
+            pending.resolve(edition());
             pending = null;
         }
     }

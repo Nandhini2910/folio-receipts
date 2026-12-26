@@ -1,5 +1,7 @@
 # Folio | Product and engineering steering
 
+Cloud exception · The owner requested server persistence on a separate branch. The Android Cloud variant requires an account and connectivity. Preserve the offline variant and avoid automatic migration, destructive replacement or paid upgrades.
+
 ## Product promise
 
 A person can record a receipt, correct the charge and understand monthly spending without an account, paid model, network connection or hosted backend. Optimize the path from paper to a trusted ledger. A receipt is sensitive personal information.

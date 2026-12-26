@@ -1,5 +1,9 @@
 # Folio design review
 
+## 2026-12-26 · Isolated Android Cloud variant
+
+A separate application ID protects the previous local installation and avoids signing-key conflicts. PostgreSQL stores compressed JPEG bytes separately from versioned metadata for atomic changes without orphaned files. The trade-off is smaller free capacity than object storage and a metadata snapshot per write. Session-only tokens mean frequent sign-in. A public client key conveys no ledger access alone. Keep sign-ups closed to protect the free quota.
+
 Version 1.0 · Decision record for the first installable build
 
 |Question and competing options|Decision and reason|Evidence and reason to revisit|

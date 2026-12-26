@@ -14,11 +14,13 @@ execFileSync(tools + "apksigner", ["verify", "--verbose", apk], {
 const metadata = execFileSync(tools + "aapt", ["dump", "badging", apk], {
   encoding: "utf8",
 });
-const packageName = process.argv.includes("--ai-preview")
-  ? "app.folio.ledger.preview.ai"
-  : process.argv.includes("--preview")
-    ? "app.folio.ledger.preview"
-    : "app.folio.ledger";
+const packageName = process.argv.includes("--cloud")
+  ? "app.folio.ledger.cloud"
+  : process.argv.includes("--ai-preview")
+    ? "app.folio.ledger.preview.ai"
+    : process.argv.includes("--preview")
+      ? "app.folio.ledger.preview"
+      : "app.folio.ledger";
 assert(metadata.includes("package: name='" + packageName + "'"));
 assert(metadata.includes("sdkVersion:'24'"));
 assert(metadata.includes("targetSdkVersion:'35'"));

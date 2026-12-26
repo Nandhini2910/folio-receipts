@@ -199,10 +199,11 @@ export async function download(data: string, ext: "csv" | "json") {
 }
 
 const access = registerPlugin<{
-  ready(): Promise<void>;
+  ready(): Promise<{ cloud?: boolean }>;
   check(): Promise<void>;
 }>("LedgerAccess");
 export async function requireAccess(boot = false) {
   if (Capacitor.getPlatform() === "android")
-    await (boot ? access.ready() : access.check());
+    return boot ? (await access.ready()).cloud === true : await access.check();
+  return import.meta.env.MODE === "cloud";
 }

@@ -1,5 +1,17 @@
 # Folio
 
+## Folio Cloud 1.3 · Android preview
+
+Choose the Cloud APK for a server-backed ledger. It installs beside Folio AI Preview. Android unlock and Supabase email/password sign-in are both required. The app reads records into memory, requests photos on demand and saves online. It keeps no IndexedDB receipt store or persistent login. OCR, item suggestions and forecasts still run on your phone. Settings → Refresh cloud records retrieves changes from another device. Reopen after a conflict and reconcile any unsaved draft. Check the ledger after an interrupted save before repeating it.
+
+**Transfer safely.** In the old app, use Settings → Back up with images. Keep that app installed. In Cloud, sign in to an empty account, choose Settings → Restore backup, select the private JSON and confirm replacement. Sign out, sign back in and compare totals, items, photos and budgets. Only then consider removing the old installation and temporary export. Gallery originals, selected exports and camera or OS temporary files can still take space. Uninstalling Cloud does not close the account or erase its records. Erase cloud data clears the ledger for all devices.
+
+**Deployment.** Create an isolated Supabase Free project. Apply [the migration](supabase/migrations/202612260001_folio.sql) once through SQL Editor with only public exposed for the Folio RPCs. Keep folio_private unexposed. Disable public sign-ups and anonymous login under Auth and create a confirmed email/password user in Authentication → Users. Manage password recovery through the project administrator. Never put a service secret in the app. Provide the project reference and sb_publishable_ key on the login screen or set VITE_FOLIO_PROJECT and VITE_FOLIO_PUBLISHABLE_KEY in an ignored .env.local before npm run sync. Use only your own trusted project. Run cd android && ./gradlew :app:assembleCloud for a non-debuggable, debug-key-signed evaluation build. The default release, debug, iOS and web builds retain the local edition. Run npm run cloud:test with Playwright Chromium installed before deployment.
+
+**Limits.** No automatic paid upgrades are required by the code. Free projects have database and traffic quotas and can pause after inactivity. Photos count against database capacity. Keep private independent backups. Large restores need enough RAM and a single request within the host limits. The preview is for testing. Hosted access, capacity, device and signing checks are required before entrusting it with real data.
+
+## Local editions and their original requirements
+
 **1.2.0 Android AI preview** · [Offline forecast verified on Android 15](VERIFICATION.md) · Physical device qualification and production signing pending
 
 [Agent handbook](AGENT.md) · [Project steering](STEERING.md) · [Architecture](ARCHITECTURE.md) · [Verification report](VERIFICATION.md)
@@ -90,6 +102,12 @@ Version 1.2 adds local regression, comparison against previous months, uncertain
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 
 ## Application architecture
+
+### Android Cloud edition (1.3)
+
+The native LedgerAccess.ready response selects Cloud for app.folio.ledger.cloud after the device credential succeeds. Only local builds dynamically load storage.ts. CloudLogin and CloudLedger use HTTPS Auth and PostgREST with a publishable key and a memory-only session. No shared admin credential, analytics, offline queue or persistent session. Fetch bypasses the HTTP cache. Review and exports fetch binary JPEG records separately via base64. Authenticated, invoker-only RPCs run with a fixed search path and row policies on both private tables. The server selects the owner from auth.uid(). An insert race or stale revision fails with HTTP 409. A single transaction replaces metadata, preserves referenced photos and deletes removed photos. This avoids sending every JPEG on each edit. Server checks cover structure, references and image boundaries. The client validates the full v1 contract. The project operator can access records. There is no end-to-end encryption.
+
+The remaining sections describe the original local edition except where shared logic is indicated.
 
 Folio runs on one device. Capacitor packages the same production web bundle in an Android WebView and an iOS WKWebView. Each installation owns its own ledger. The browser preview has separate origin-scoped storage. No remote service participates in scanning, editing or reporting.
 
@@ -198,6 +216,12 @@ Estimate uncertainty by replaying the complete rule on earlier prefixes of lengt
 The most frequent 90-day merchant requires three purchases. Repeats use the median gap between the last three to six distinct purchase dates, tolerate 25% or one day of variation and discard stale patterns. Calendar repeats preserve the day where possible. Item costs are typical recorded line prices before receipt-level adjustments. Budget pace blends the previous three available months within the last quarter with current daily spend, moving to this month’s pace by day 14 when records exist. Dining or Shopping at least 25% above its three-month median triggers a review suggestion. Predictions and savings controls do not alter stored balances.
 
 ## Folio • Product and engineering specification
+
+### Cloud extension 1.3 · Android
+
+F21. Require device unlock and a confirmed cloud account. Use server-only persistence for the ledger, products, budgets, report currency, OCR text and saved photos. No silent fallback to local writes. Close the session on sign-out. Do not claim an interrupted save succeeded. Guard against stale writes across devices and isolate all rows by account.
+
+F22. Keep the existing JSON format. Check photos and obtain confirmation before replacing cloud records. Preserve the original installation. On reconnect verify totals and original photos by signing in again. Permit manual refresh, full export and account-scoped erase. Network access is required for sign-in, refreshing, loading original photos and saving. The local baseline below continues to govern offline builds and shared business rules.
 Version 1.2 | Baseline for Android and iOS | Personal expense tracking
 
 ### 1. Product contract

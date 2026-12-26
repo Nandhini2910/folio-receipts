@@ -7,8 +7,8 @@ android {
         applicationId "app.folio.ledger"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.2.0"
+        versionCode 5
+        versionName "1.3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,6 +17,13 @@ android {
         }
     }
     buildTypes {
+        cloud {
+            initWith release
+            matchingFallbacks = ["release"]
+            applicationIdSuffix ".cloud"
+            signingConfig signingConfigs.debug
+            debuggable false
+        }
         aiPreview {
             initWith release
             matchingFallbacks = ["release"]

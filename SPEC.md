@@ -1,4 +1,10 @@
 # Folio • Product and engineering specification
+
+## Cloud extension 1.3 · Android
+
+F21. Require device unlock and a confirmed cloud account. Use server-only persistence for the ledger, products, budgets, report currency, OCR text and saved photos. No silent fallback to local writes. Close the session on sign-out. Do not claim an interrupted save succeeded. Guard against stale writes across devices and isolate all rows by account.
+
+F22. Keep the existing JSON format. Check photos and obtain confirmation before replacing cloud records. Preserve the original installation. On reconnect verify totals and original photos by signing in again. Permit manual refresh, full export and account-scoped erase. Network access is required for sign-in, refreshing, loading original photos and saving. The local baseline below continues to govern offline builds and shared business rules.
 Version 1.2 | Baseline for Android and iOS | Personal expense tracking
 
 ## 1. Product contract
