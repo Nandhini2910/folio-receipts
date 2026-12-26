@@ -1,4 +1,6 @@
+import { requireAccess } from "./device";
 import {
+  useMemo,
   useLayoutEffect,
   useEffect,
   useRef,
@@ -23,6 +25,7 @@ import {
   ChartNoAxesColumn,
   Wallet,
   Settings,
+  ChevronDown,
   ChevronRight,
   ChevronLeft,
   ArrowRight,
@@ -43,6 +46,11 @@ import {
   ArrowDownLeft,
 } from "lucide-react";
 import {
+  products,
+  allocation,
+  forecast,
+  productCategory,
+  type Product,
   cats,
   currencies,
   parse,
@@ -120,16 +128,292 @@ function Select({
   onChange: (s: string) => void;
   title: string;
 }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  if (
+    typeof HTMLDialogElement === "undefined" ||
+    !HTMLDialogElement.prototype.showModal
+  ) {
+    return (
+      <select
+        aria-label={title}
+        className="picker"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    );
+  }
   return (
-    <select
-      aria-label={title}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </select>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={title + " · " + value}
+        value={value}
+        className="picker"
+        onClick={() => {
+          sheet.current!.showModal();
+          sheet
+            .current!.querySelector<HTMLButtonElement>("[aria-pressed=true]")
+            ?.focus();
+        }}
+      >
+        {cats.includes(value) && <Tile name={value} />}
+        <span>{value}</span>
+        <ChevronDown size={18} />
+      </button>
+      <dialog
+        className="options"
+        ref={sheet}
+        aria-label={title}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const choices = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                "[aria-pressed]",
+              ),
+            );
+            const i = choices.indexOf(
+              document.activeElement as HTMLButtonElement,
+            );
+            choices[
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? choices.length - 1
+                  : (i +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      choices.length) %
+                    choices.length
+            ].focus();
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) sheet.current?.close();
+        }}
+      >
+        <div className="between sticky">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            aria-label="Dismiss choices"
+            className="square"
+            onClick={() => sheet.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        {options.map((o) => (
+          <button
+            type="button"
+            key={o}
+            aria-label={o}
+            aria-pressed={o === value}
+            onClick={() => {
+              sheet.current?.close();
+              onChange(o);
+            }}
+          >
+            {cats.includes(o) ? (
+              <Tile name={o} />
+            ) : currencies.includes(o) ? (
+              <span className="symbol" aria-hidden="true">
+                {
+                  {
+                    GBP: "£",
+                    USD: "$",
+                    INR: "₹",
+                    AUD: "A$",
+                    CAD: "C$",
+                    EUR: "€",
+                  }[o]
+                }
+              </span>
+            ) : (
+              <Shapes />
+            )}
+            {o}
+            {value === o && <Check size={20} />}
+          </button>
+        ))}
+      </dialog>
+    </>
+  );
+}
+
+function Basket({
+  entry,
+  total,
+  update,
+}: {
+  entry: Entry;
+  total: number;
+  update: (items: Product[]) => void;
+}) {
+  const items = entry.items ?? [];
+  const [editing, setEditing] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [choice, setChoice] = useState("");
+  const editor = useRef<HTMLInputElement>(null);
+  const format = (n: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: entry.currency,
+    }).format(n / 100);
+  const subtotal = items.reduce((n, i) => n + i.cents, 0);
+  function open(index: number) {
+    const item = items[index];
+    setName(item?.name ?? "");
+    setPrice(item ? (item.cents / 100).toFixed(2) : "");
+    setChoice(item?.category ?? "");
+    setEditing(index);
+    requestAnimationFrame(() => editor.current?.focus());
+  }
+  function apply() {
+    if (editing === null) return;
+    if (!name.trim() || !cents(price))
+      return alert(
+        "Enter a product and a positive price with up to two decimals.",
+      );
+    const next = items.slice();
+    next[editing] = {
+      name: name.trim(),
+      cents: cents(price),
+      category: choice || productCategory(name),
+    };
+    update(next);
+    setEditing(null);
+  }
+  return (
+    <div className="basket">
+      <div className="between">
+        <h2>Products{items.length ? " · " + items.length : ""}</h2>
+        {editing === null && items.length < 200 && (
+          <button
+            className="link"
+            type="button"
+            onClick={() => open(items.length)}
+          >
+            <Plus size={18} />
+            Add product
+          </button>
+        )}
+      </div>
+      {editing !== null && (
+        <div
+          className="editor"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              apply();
+            }
+          }}
+        >
+          <label>
+            Product name
+            <input
+              ref={editor}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={100}
+            />
+          </label>
+          <label>
+            Line price
+            <input
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </label>
+          <Select
+            title="Product category"
+            options={cats}
+            value={choice || productCategory(name)}
+            onChange={setChoice}
+          />
+          <div className="between">
+            <button
+              type="button"
+              className="link"
+              onClick={() => setEditing(null)}
+            >
+              Cancel
+            </button>
+            <button className="link" type="button" onClick={apply}>
+              <Check size={18} />
+              Apply product
+            </button>
+          </div>
+        </div>
+      )}
+      {!items.length && (
+        <p>
+          {entry.text
+            ? "No product prices recognised. Add lines manually or save the receipt total."
+            : "Optional · Add individual prices to split spending."}
+        </p>
+      )}
+      {cats.map((cat) => {
+        const group = items
+          .map((item, i) => ({ item, i }))
+          .filter((r) => r.item.category === cat);
+        if (!group.length) return null;
+        return (
+          <div key={cat} className="productGroup">
+            <div className="groupTitle">
+              <Tile name={cat} />
+              <b>{cat}</b>
+              <strong>
+                {format(group.reduce((n, r) => n + r.item.cents, 0))}
+              </strong>
+            </div>
+            {group.map(({ item, i }) => (
+              <div key={i} className="line">
+                <button
+                  type="button"
+                  disabled={editing !== null}
+                  onClick={() => open(i)}
+                >
+                  <span>{item.name}</span>
+                  <b>{format(item.cents)}</b>
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  disabled={editing !== null}
+                  aria-label={"Remove " + item.name}
+                  onClick={() => update(items.filter((_, k) => k !== i))}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {!!items.length && (
+        <p role="status">
+          {total === subtotal
+            ? "Prices match · Spending split by product."
+            : "Products " +
+              format(subtotal) +
+              " · " +
+              format(Math.abs(total - subtotal)) +
+              (total > subtotal ? " below" : " above") +
+              " receipt total. " +
+              (total > subtotal
+                ? "Remainder assigned to " + entry.category + "."
+                : "Prices scaled proportionally in reports.")}
+        </p>
+      )}
+    </div>
   );
 }
 function Modal({
@@ -226,18 +510,22 @@ function Folio({ initial }: { initial: Vault }) {
     rows = period(v, month),
     net = sum(rows),
     diff = net - sum(period(v, move(month, -1)));
+  const current = today().slice(0, 7);
+  const prediction = useMemo(() => forecast(v, current), [v, current]);
+  const splits = new Map(rows.map((e) => [e, allocation(e)]));
   const groups = cats
     .map((name) => ({
       name,
-      n: sum(rows.filter((e) => e.category === name)),
+      n: rows.reduce((n, e) => n + (splits.get(e)![name] ?? 0), 0),
       color: colors[cats.indexOf(name)],
     }))
-    .filter((g) => rows.some((e) => e.category === g.name))
+    .filter((g) => rows.some((e) => g.name in splits.get(e)!))
     .sort((a, b) => b.n - a.n);
   const filtered = rows.filter(
     (e) =>
-      (category === "All categories" || e.category === category) &&
-      (e.merchant + " " + e.notes)
+      (category === "All categories" || category in splits.get(e)!) &&
+      [e.merchant, e.notes, ...(e.items ?? []).map((i) => i.name)]
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -252,7 +540,7 @@ function Folio({ initial }: { initial: Vault }) {
     if (lock.current) return;
     if (
       (modal === "Review" || modal === "Monthly budget") &&
-      dirty.current &&
+      (dirty.current || document.querySelector(".basket .editor")) &&
       !confirm("Discard your unsaved changes?")
     )
       return;
@@ -283,7 +571,9 @@ function Folio({ initial }: { initial: Vault }) {
   useEffect(() => {
     if (!native) return;
     const handler = Device.addListener("backButton", () => {
-      if (modal) close();
+      const picker = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (picker) picker.close();
+      else if (modal) close();
       else if (tab) go(0);
       else Device.minimizeApp();
     });
@@ -296,6 +586,7 @@ function Folio({ initial }: { initial: Vault }) {
     lock.current = true;
     setBusy(true);
     try {
+      await requireAccess();
       setV(await save(next));
       setModal("");
       setDraft(null);
@@ -326,7 +617,9 @@ function Folio({ initial }: { initial: Vault }) {
       kind: "purchase",
       cents: 0,
     };
-    setDraft(e);
+    setDraft(
+      e.items || !e.text ? e : { ...e, items: products(e.text, v.entries) },
+    );
     setPrice(e.cents ? (e.cents / 100).toFixed(2) : "");
     setZoom(false);
     dirty.current = false;
@@ -338,6 +631,8 @@ function Folio({ initial }: { initial: Vault }) {
   }
   function submit() {
     if (!draft || lock.current) return;
+    if (document.querySelector(".basket .editor"))
+      return alert("Apply or cancel the product edit before saving.");
     const e = {
       ...draft,
       merchant: draft.merchant.trim(),
@@ -549,14 +844,24 @@ function Folio({ initial }: { initial: Vault }) {
       )}
     </article>
   );
+  function visibleAmount(e: Entry) {
+    return tab === 1 && category !== "All categories"
+      ? splits.get(e)![category]
+      : amount(e);
+  }
   function list(items: Entry[]) {
     return items.map((e) => (
       <button className="row" key={e.id} onClick={() => review(e)}>
-        <Tile name={e.category} />
+        <Tile
+          name={
+            tab === 1 && category !== "All categories" ? category : e.category
+          }
+        />
         <span className="grow">
           <b>{e.merchant}</b>
           <small>
-            {e.category} ·{" "}
+            {tab === 1 && category !== "All categories" ? category : e.category}{" "}
+            {e.items?.length ? "· " + e.items.length + " products" : ""} ·{" "}
             {new Date(e.date + "T12:00").toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
@@ -564,7 +869,7 @@ function Folio({ initial }: { initial: Vault }) {
           </small>
         </span>
         <strong className={e.kind === "refund" ? "green" : ""}>
-          {money(amount(e))}
+          {money(visibleAmount(e))}
         </strong>
         <ChevronRight />
       </button>
@@ -686,8 +991,11 @@ function Folio({ initial }: { initial: Vault }) {
               />
             </div>
             <div className="between">
-              <p>{filtered.length} receipts</p>
-              <b>{money(sum(filtered))}</b>
+              <p>
+                {filtered.length}{" "}
+                {filtered.length === 1 ? "receipt" : "receipts"}
+              </p>
+              <b>{money(filtered.reduce((n, e) => n + visibleAmount(e), 0))}</b>
             </div>
             {list(filtered)}
             {!filtered.length &&
@@ -731,7 +1039,45 @@ function Folio({ initial }: { initial: Vault }) {
                 </p>
               </article>
             </div>
-            {breakdown}
+            <div>
+              {breakdown}
+              <article className="forecast">
+                <small>FORECAST · {label(move(today().slice(0, 7), 1))}</small>
+                <h2>Expected spending</h2>
+                {prediction.rows.length ? (
+                  <>
+                    <h3>
+                      {money(prediction.rows.reduce((n, r) => n + r.cents, 0))}
+                    </h3>
+                    {prediction.months ? (
+                      <p>
+                        Average net spend over {prediction.months} completed{" "}
+                        {prediction.months === 1 ? "month" : "months"} in{" "}
+                        {v.currency}. Missing months count as zero. Estimates
+                        exclude net credits.
+                      </p>
+                    ) : (
+                      <p>
+                        Early estimate using this month’s spending so far. Add
+                        past receipts to improve it.
+                      </p>
+                    )}
+                    {prediction.rows.map((r) => (
+                      <div key={r.category} className="row">
+                        <Tile name={r.category} />
+                        <b>{r.category}</b>
+                        <strong>{money(r.cents)}</strong>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <p>
+                    Save purchases from the last three completed months in{" "}
+                    {v.currency} to see a category estimate.
+                  </p>
+                )}
+              </article>
+            </div>
           </div>
         )}
         {tab === 4 && (
@@ -907,7 +1253,7 @@ function Folio({ initial }: { initial: Vault }) {
                 Records live on this device. Back up before uninstalling or
                 clearing storage. Exports are unencrypted. Keep them private.
               </p>
-              <label>
+              <div className="field">
                 Report currency
                 <Select
                   title="Choose currency"
@@ -917,7 +1263,7 @@ function Folio({ initial }: { initial: Vault }) {
                     write({ ...v, currency }, "Showing " + currency)
                   }
                 />
-              </label>
+              </div>
               <button
                 className="secondary"
                 onClick={() =>
@@ -1031,7 +1377,7 @@ function Folio({ initial }: { initial: Vault }) {
                     }}
                   />
                 </label>
-                <label>
+                <div className="field">
                   Currency
                   <Select
                     title="Receipt currency"
@@ -1039,8 +1385,13 @@ function Folio({ initial }: { initial: Vault }) {
                     value={draft.currency}
                     onChange={(currency) => patch({ currency })}
                   />
-                </label>
+                </div>
               </div>
+              <Basket
+                entry={draft}
+                total={cents(price)}
+                update={(items) => patch({ items })}
+              />
               <label>
                 Merchant
                 <input
@@ -1061,7 +1412,7 @@ function Folio({ initial }: { initial: Vault }) {
                   onChange={(e) => patch({ date: e.target.value })}
                 />
               </label>
-              <label>
+              <div className="field">
                 Category
                 <Select
                   title="Receipt category"
@@ -1069,7 +1420,8 @@ function Folio({ initial }: { initial: Vault }) {
                   value={draft.category}
                   onChange={(category) => patch({ category })}
                 />
-              </label>
+              </div>
+
               <label>
                 Notes (optional)
                 <textarea
@@ -1109,7 +1461,8 @@ function Folio({ initial }: { initial: Vault }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
-read()
+requireAccess(true)
+  .then(() => read())
   .then((initial) => root.render(<Folio initial={initial} />))
   .catch(() =>
     root.render(

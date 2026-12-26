@@ -14,7 +14,8 @@ execFileSync(tools + "apksigner", ["verify", "--verbose", apk], {
 const metadata = execFileSync(tools + "aapt", ["dump", "badging", apk], {
   encoding: "utf8",
 });
-assert(metadata.includes("package: name='app.folio.ledger'"));
+const packageName=process.argv.includes("--preview")?"app.folio.ledger.preview":"app.folio.ledger";
+assert(metadata.includes("package: name='"+packageName+"'"));
 assert(metadata.includes("sdkVersion:'24'"));
 assert(metadata.includes("targetSdkVersion:'35'"));
 const files = fs.globSync("dist/**/*").filter((x) => fs.statSync(x).isFile());

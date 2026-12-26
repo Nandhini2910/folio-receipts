@@ -1,6 +1,6 @@
 # Folio
 
-**1.0.1 release candidate** · Device qualification and production signing pending
+**1.1.0 Android preview** · Device qualification and production signing pending
 
 [Agent handbook](AGENT.md) · [Project steering](STEERING.md) · [Architecture](ARCHITECTURE.md) · [Verification report](VERIFICATION.md)
 
@@ -14,10 +14,18 @@ A personal receipt scanner and spending tracker. The Android and iOS apps use Ca
 
 For evaluation, install a verified Folio debug APK from this project on Android 7 or newer with a current System WebView. Tap the file in Downloads, allow that source temporarily if prompted, then tap Install and revoke the permission. Open Scan and choose a camera or library image. Back up before changing builds or uninstalling. A different signing certificate requires reinstalling. Never use a debug build for sensitive financial records.
 
-The phone is the backend. It runs the bundled English LSTM model and stores your ledger locally. No computer, login, server, API key or internet connection is required after installation. Online synchronization is outside this version. A hosted free tier would add quotas, identity management, access controls and a second copy of private receipts. Transfer between devices with a private JSON backup instead.
+The phone is the backend. It runs the bundled English LSTM model and stores your ledger locally. No computer, cloud account, server, API key or internet connection is required after installation. Online synchronization is outside this version. A hosted free tier would add quotas, identity management, access controls and a second copy of private receipts. Transfer between devices with a private JSON backup instead.
+
+## Testing Folio Preview on Android
+
+Install the signed preview APK alongside Folio. The separate app ID app.folio.ledger.preview starts with empty local storage. Keep the original installed. Use synthetic data for evaluation. If transferring a test ledger, export **Back up with images** from the old build, then **Restore backup** inside Preview. Restore replaces Preview data. Keep an untouched original because older builds reject new item fields.
+
+Enable an Android PIN, pattern or password. Tap **Unlock Folio** and use the system prompt. Folio locks on pause, including trips to the camera, gallery or share sheet. Unlock again to continue. Anyone able to confirm this Android profile's credential has full ledger access. Browser and iOS builds do not include this gate. Local data and backups have no additional app encryption.
 
 ## Try it
 Open Scan, choose a photo or use the camera. Include the entire printed receipt and use even light. Verify every field, especially whether it is a refund and whether the date and total are correct. Save, then open the row to correct or delete it. The header selector changes the reported currency. Tap the month name to return to this month. Set a budget for the displayed month or use Settings to back up all currencies.
+
+Review **Products** below the amount. Tap a line to edit its name, price or category, then **Apply product**. Add missed lines or remove false matches. Check any difference against the photo. Excess charges go to the receipt category, and discounts reduce shares proportionally. Only **Save receipt** commits changes. Search by product under **Receipts**. Tapping a category shows each receipt’s share. Open **Insights** for next month’s estimate. It uses up to three completed months, or current spending so far if no recent history is available. Check the estimate against your own plans, especially when records are sparse.
 
 The ledger is local to one app installation or browser origin. No sync occurs between devices. Use Back up with images, store the plaintext file privately, then Restore backup on the destination. Restore replaces the entire ledger. CSV is for reporting. Uninstalling, clearing storage, device loss and browser eviction can destroy unexported records. This is not a secure archive. Native sharing and OS backups can leave copies outside the app.
 
@@ -45,6 +53,8 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 
 The debug key belongs to the build machine. Switching keys requires a backup before uninstalling. Debug builds are for evaluation. For distribution configure a private signing key outside Git, verify current Play target SDK requirements and use Android Studio's signed bundle workflow.
 
+For a separate evaluation installation run `cd android && ./gradlew :app:assemblePreview` after sync. From the repository root verify it with `npm run check-apk -- android/app/build/outputs/apk/preview/app-preview.apk --preview`. This non-debuggable variant uses the build machine’s test signing key.
+
 ### iOS
 On a Mac with current Xcode and Swift Package Manager run `npm run sync` and `npx cap open ios`. Let Xcode resolve packages. Choose the App scheme and simulator or select a signing team and unique bundle ID for hardware. To check compilation without device signing run
 
@@ -66,7 +76,7 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
-Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android 15 emulator startup in airplane mode and hosted browser regressions passed on revision 992b529. iOS and physical-device qualification remain open. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
+Version 1.1 adds Android screen-lock confirmation, grouped item review, reconciled category spending, offline forecasts and accessible pickers. The feature branch remains separate until owner approval. Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android 15 emulator startup in airplane mode and hosted browser regressions passed on revision 992b529. iOS and physical-device qualification remain open. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 
@@ -162,40 +172,53 @@ Review [testing](TESTING.md), [verification](VERIFICATION.md) and [trade-offs](D
 - Native exports use a dedicated cache folder. Failed or canceled exports request immediate cleanup. Successful Android shares retain a readable copy for ten minutes so a receiving app can open it. Cleanup runs on a timer and again at launch for expired files. Timers can be suspended and OS cache cleanup is best effort. Successful iOS shares request immediate cleanup. Erasing the ledger also requests removal of cached exports. Copies outside Folio remain under the recipient's control.
 - The compact layout respects landscape cutouts and adapts to large type and a short viewport. Dismissing a dialog restores keyboard focus to its opener when available. Both native shells permit zoom.
 
+### Android session and item reporting
+
+MainActivity covers the WebView before first draw and hides it on pause. The LedgerAccess bridge holds initial read permission until Android returns a successful credential result for the pending request. Writes and exports recheck live authorization. The native window uses FLAG_SECURE. Session state stays in memory and a paused draft stays mounted. The lock protects ordinary interactive access. It does not protect exported files, compromised devices or other people with the same device credential.
+
+The v1 entry extension stores reviewed items alongside the original OCR text. Old entries are unchanged until reviewed and saved. Reports derive signed category shares in domain.ts and keep the actual charge authoritative. Forecasts use those same shares. A user can restore a prior v1 backup into this build. For downgrade restore the untouched pre-upgrade copy in the previous installation. The preview build uses independent app storage so testing cannot overwrite the original ledger.
+
 ## Folio • Product and engineering specification
-Version 1.0 | Baseline for Android and iOS | Personal expense tracking
+Version 1.1 | Baseline for Android and iOS | Personal expense tracking
 
 ### 1. Product contract
-Folio answers “What did I pay, where did it go, and how much is left this month?” A shopper can photograph a receipt without connectivity, correct the suggested charge and find it later. Someone tracking cash can log the same information without a photo. A budget-conscious user can reconcile one calendar month against the original images and export a portable copy. Each installation belongs to one person. No sign-in, tracking, advertising, model endpoint, server lease, purchase or subscription. The device supplies storage and compute. Developer accounts, hardware and store distribution have separate costs.
+Folio answers “What did I pay, where did it go, and how much is left this month?” A shopper can photograph a receipt without connectivity, correct the suggested charge and find it later. Someone tracking cash can log the same information without a photo. A budget-conscious user can reconcile one calendar month against the original images and export a portable copy. Each installation belongs to one person. No hosted sign-in, tracking, advertising, model endpoint, server lease, purchase or subscription. The device supplies storage and compute. Developer accounts, hardware and store distribution have separate costs.
 
 This file governs business rules and acceptance. DESIGN.md governs interaction and appearance. Changes affecting money, privacy or stored data require updating these contracts, adding regression coverage and documenting compatibility before release. README covers reproducible builds. Verification records must distinguish targets from measured results.
 
 #### Boundaries
 - First release targets Android 7+ and iOS 14+ with current WebView, English interface and printed English receipts. Test current and oldest supported OS before distribution. Browser build is a same-origin test and desktop companion with independent storage.
-- One receipt represents one transaction in one category. Total includes tax, tip and discounts already printed. Do not add tax twice. Mixed purchases can be entered separately by hand. No inventory, bank links, automatic exchange rates, shared accounts, cloud recovery, PDF ingestion, handwriting guarantee or tax advice.
+- One receipt represents one transaction with a fallback category and optional item categories. Total includes tax, tip and discounts already printed. Do not add tax twice. Mixed purchases support editable product lines. No inventory, bank links, automatic exchange rates, shared accounts, cloud recovery, PDF ingestion, handwriting guarantee or tax advice.
 - Support USD, EUR, GBP, INR, CAD and AUD in hundredths. Default USD, explicitly visible and changeable. Reports and budgets must never sum different currencies. No automatic conversion or relabeling historical records.
 - Priorities P0 protect money and data, P1 complete the daily experience. Both block general release. Where a field cannot be inferred, a human resolves it.
 
 ### 2. Journeys and acceptance criteria
 |ID|Requirement and test oracle|
 |---|---|
-|F01 P0|New install opens current local month with zero spend, no fictional purchases, a visible scan control and guidance. Relaunch keeps saved records and selected currency.|
+|F01 P0|After Android unlock, a new installation opens current local month with zero spend, no fictional purchases, a visible scan control and guidance. Relaunch keeps saved records and selected currency.|
 |F02 P0|Scan opens camera, image picker and manual choices. Request camera access only on action. Dismissal writes nothing. Denial or unreadable file leaves a usable alternative. Provide directions for flat, evenly lit, fully visible paper.|
 |F03 P0|For a supported image, correct orientation via platform decode, constrain dimensions, store compressed preview, run bundled English OCR off main thread. Show progress and allow cancellation. No external requests. Empty output or recognition failure permits manual completion.|
 |F04 P0|Review shows image, editable merchant, amount, purchase date, currency, purchase/refund, category and optional notes. Expose extracted text when present. Identify fallback values and warn about estimates. Save only on explicit confirmation. Back discards unsaved work after confirmation for edits.|
 |F05 P0|Reject blank merchant, invalid dates, zero, negative input, excessive precision and out-of-range amounts. Show actionable errors. Double tap yields one commit. Match normalized merchant, amount, type, date and currency to flag likely duplicates. Allow intentional repeat only after confirmation.|
-|F06 P0|Ledger lists newest purchase dates first, scopes to active month and currency and supports case-insensitive merchant or notes search combined with category filter. Open any row to inspect or edit. Changing date or currency moves the entry. Confirm deletion and remove image with record.|
+|F06 P0|Ledger lists newest purchase dates first, scopes to active month and currency and supports case-insensitive merchant, product or notes search combined with category filter. Open any row to inspect or edit. Changing date or currency moves the entry. Confirm deletion and remove image with record.|
 |F07 P0|Overview shows net spend, monthly budget status, category mix and recent records. Navigate December to January and back. Entries dated on month boundaries must stay on their local civil dates regardless of time zone.|
 |F08 P1|Insights gives category amounts, transaction count, purchase and refund totals and prior month comparison. Charts have numeric equivalents. Refunds reduce net amounts even across months using refund date.|
 |F09 P1|Set, change or remove a positive budget for one month and currency. Equality leaves zero. Overspending states excess clearly. Negative net may increase remaining funds. No rollover.|
 |F10 P1|Export all transactions to UTF-8 CSV with currency and signed decimal amount. Quote cells and prevent spreadsheet formula execution. Full versioned JSON backup includes images, preferences and budgets. Restore validates before explicit replacement. Invalid files leave prior data intact.|
 |F11 P0|Privacy controls explain local persistence, backup sensitivity and deletion. Explicit confirmation for clearing the vault. No background sync. Storage errors must not announce success.|
 |F12 P1|Touch, keyboard and assistive technology users can complete core flows. Scrolling forms keep controls reachable with keyboard and safe areas. Test large text, contrast, focus and reduced motion.|
+|F13 P0|Android blocks ledger reads on launch until system confirmation. Cancel, unavailable credential or denial leaves the native lock visible. Pause hides private content and revokes permission for new writes and exports. Unlock preserves review drafts.|
+|F14 P0|Extract named product lines ending in positive decimal prices, ignoring tender, totals and taxes. Suggest categories locally, prefer the latest saved matching name, and use Other for unknowns. Show grouped editable prices, group sums and a reconciliation notice. Permit manual add, correction, deletion and saving with no products.|
+|F15 P1|Insights estimates next calendar month by category for the selected currency. Average net category spend for the last three complete months or since the first recorded month if later. Include intervening empty months as zero. Round to cents, omit nonpositive forecasts and sum displayed amounts. If there are no recent complete months with entries, label current spending as provisional. Never create transactions from predictions.|
+|F16 P1|Category and currency selectors show a touch sheet with a visible selection and keyboard support. Escape and Android Back close the sheet before the parent form. Older engines retain a native selector.|
 
 ### 3. Domain rules and examples
 Input is an unsigned string with optional decimal point or comma and up to two fractional digits. Manual input omits thousands separators. Store 1 through 99,999,999,999 cents. Use integer arithmetic for sums. A purchase contributes positive cents and a refund contributes negative cents. Group by YYYY-MM of a validated YYYY-MM-DD local date. Default missing date to device today. A missing category becomes Other. Use fixed categories Groceries, Dining, Transport, Shopping, Bills, Health, Travel, Other. Category suggestions are editable heuristics.
 
 For April USD purchases 18.25 and 6.75, a 5.00 refund and a EUR 9 purchase, April USD net is 20.00. A USD 19 limit yields 1 over. Moving the refund to May yields April 25 and May −5. Removing the USD limit must leave EUR untouched. Category bar lengths represent positive net categories relative to positive net total, with negative values reported numerically. No division by zero.
+
+#### Mixed basket reconciliation
+Products 1.20 Groceries and 2.40 Health make 3.60. If the receipt says 3.75, allocate the remaining 0.15 to the receipt category. For a paid total of 3.30 the shares become 1.10 and 2.20. Round cumulative proportional amounts to the nearest cent before differencing. Never change original line prices. Reverse signs for refunds. Category drill-down shows the allocated share, while the full ledger, budget and receipt CSV count the actual charge once. The difference can reflect OCR errors, tax, discounts or missing products. Verify it before saving.
 
 #### Recognition pipeline
 1. Accept one decodable image. Reject files above 20 MiB before processing. Use platform photo conversion where available. Do not persist original EXIF. Keep a resized JPEG for verification. Treat OCR text as untrusted plain text.
@@ -209,14 +232,14 @@ Capacitor packages the same typed React UI and local domain backend into two nat
 |Entity|Fields and invariants|
 |---|---|
 |Vault v1|version 1, currency, budgets keyed YYYY-MM/CURRENCY, entries array. Unique IDs. One atomic snapshot per mutation.|
-|Entry|id, merchant 1–100 trimmed characters, date, cents, currency, kind purchase or refund, category, notes up to 500 characters, image JPEG data URL or empty, text up to 12000 characters.|
+|Entry|id, merchant 1–100 trimmed characters, date, cents, currency, kind purchase or refund, category, notes up to 500 characters, image JPEG data URL or empty, text up to 12000 characters. Optional items array of at most 200 lines, each with a nonblank name up to 100 characters, positive integer cents and category.|
 |Budget|positive integer cents under the same ceiling. Missing key disables tracking.|
 |Draft|memory only. Capture cancellation, process termination or discarded edits cannot alter a committed record.|
 
 Read on boot. Validate imported schema, types, dates, enumerations, limits, unique IDs and image envelope. Reject unknown versions. Persist inside one read-write transaction and publish state after commit. Prevent stale writers from overwriting newer snapshots. On failure show error and retain last committed data. Migrations must read old version fixtures, write atomically and reject unsupported newer formats. Keep original backup before downgrade. Snapshot storage trades simplicity for write cost. Benchmark image-heavy collections before growing beyond personal use. Move images to a separate object store in a future migration if targets fail.
 
 #### Privacy and abuse cases
-Device sandbox and OS lock are the trust boundary. No separate password encryption. Anyone with unlocked access may see receipts. OS backups and user-selected export destinations may copy data. Disable Android app backup. Do not log amounts, paths, images or OCR content. Bundle fonts, icons, worker and model. Treat imported markup as text. Reject malformed files before commit. A backup is plaintext. Advise private storage and periodic backup before uninstall, device changes or clearing browser data. Deletion removes app records and cannot retract exported copies or guarantee physical erasure. No remote analytics or crash reporting.
+Android requires the device credential to open Folio and resume a paused session. Anyone who can authenticate on that Android profile can access its entire ledger. Browser and iOS builds rely on the device sandbox and OS lock. The app does not separately encrypt IndexedDB. OS backups and user-selected export destinations may copy data. Disable Android app backup. Do not log amounts, paths, images or OCR content. Bundle fonts, icons, worker and model. Treat imported markup as text. Reject malformed files before commit. A backup is plaintext. Advise private storage and periodic backup before uninstall, device changes or clearing browser data. Deletion removes app records and cannot retract exported copies or guarantee physical erasure. No remote analytics or crash reporting.
 
 ### 5. Delivery and quality plan
 1. Baseline product rules and design, then implement domain tests, persistence, UI and platform bridges. Review each change against F01–F12. Keep a locked dependency tree and inspect third-party licenses and advisories.

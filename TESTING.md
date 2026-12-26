@@ -60,3 +60,7 @@ Run ./verify.sh web, ./verify.sh android or ./verify.sh ios to execute the clean
 |Hosted native checks|.github/workflows/native.yml|Clean Android build and offline emulator launch, unsigned iPhone compilation, simulator start, browser suites. Review each job result and inspect the simulator capture before approval.|
 
 For an independent clean pass run npm ci first. The browser tests use temporary isolated databases, injected faults and synthetic records. Never infer field accuracy from the generated sample or hardware behavior from a mock. The physical-device matrix above remains mandatory.
+
+## 1.1 acceptance checks
+
+Run npm run verify, npm run webkit, npm run corpus and npm run sync. Test old backups and malformed items, SKU and currency markers, mismatched totals, refunds, correction persistence, keyboard selection and category drill-down. Simulated Android denial must prevent reads, writes and sharing. On a disposable Android emulator verify the native lock, unlock with the configured test PIN, load offline and relock after pause. On hardware check cancellation, wrong credential, screen lock removal, app switching, camera return, picker and share return, restored camera results, and accessibility with TalkBack. Check the preview alongside the existing install. Do not use personal data in debug or preview builds.

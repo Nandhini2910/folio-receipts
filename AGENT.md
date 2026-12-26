@@ -62,3 +62,7 @@ The hosted instrumented run reported keyDispatchingTimedOut after boot. The emul
 ### Release-candidate evidence
 
 [Hosted job 160372609620](https://github.com/Nandhini2910/folio-receipts/actions/runs/51872448444/job/160372609620) passed the offline Android 15 launch assertion after launcher readiness and emulator configuration changes. Hosted web tests also passed. The test certificate matches the previous APK. The iOS job had no verified completion at recording time. Continue checking the native workflow and device-only gates before distribution.
+
+## 2026-12-26 · 1.1 preview, F01–F16
+
+Owner requested a feature branch and explicit approval before merge. Work is isolated on feature/secure-itemised-folio. Android checks the system credential, with a separate test package to protect existing installations. Reviewed products, proportional discounts and fallback amounts feed the monthly breakdown and next-month estimate. Updated pickers, fixtures, regression coverage and docs. See VERIFICATION.md for measured results and pending device checks. Preserve a pre-upgrade backup for old clients.

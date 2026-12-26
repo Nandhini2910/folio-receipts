@@ -49,6 +49,7 @@ function installBridge(platform) {
     names.map((name) => ({ name, rtype: "promise" }));
   window.Capacitor = {
     PluginHeaders: [
+      { name: "LedgerAccess", methods: methods("ready", "check") },
       {
         name: "App",
         methods: [
@@ -73,6 +74,12 @@ function installBridge(platform) {
     },
     async nativePromise(plugin, method, options) {
       switch (plugin + "." + method) {
+        case "LedgerAccess.ready":
+          if (sessionStorage.getItem("deny")) throw Error("locked");
+          return {};
+        case "LedgerAccess.check":
+          if (mock.locked) throw Error("locked");
+          return {};
         case "Camera.getPhoto":
           mock.cameras.push(options);
           if (mock.camera === "denied") throw Error("Camera permission denied");
@@ -162,6 +169,12 @@ try {
       ),
     );
     assert.deepEqual(dialogs, []);
+    if (platform === "android") {
+      await page.evaluate(() => (window.bridgeTest.locked = true));
+      await Promise.all([page.waitForEvent("dialog"), click("Save receipt")]);
+      assert.match(dialogs.pop(), /locked/);
+      await page.evaluate(() => (window.bridgeTest.locked = false));
+    }
     await click("Save receipt");
     await page.getByText("Receipt saved").waitFor();
     if (platform === "android") {
@@ -190,6 +203,19 @@ try {
     }
     await page.getByText("1 receipt", { exact: true }).waitFor();
     await click("Settings");
+    if (platform === "android") {
+      await page.evaluate(() => (window.bridgeTest.locked = true));
+      await Promise.all([
+        page.waitForEvent("dialog"),
+        click("Back up with images"),
+      ]);
+      assert.ok(dialogs.pop());
+      assert.equal(
+        await page.evaluate(() => window.bridgeTest.writes.length),
+        0,
+      );
+      await page.evaluate(() => (window.bridgeTest.locked = false));
+    }
     await click("Back up with images");
     await page.waitForFunction(() => window.bridgeTest.shares.length === 1);
     await shareState("cancel");
@@ -229,6 +255,12 @@ try {
     assert.match(vault.entries[0].image, /^data:image\/jpeg;base64,/);
     assert.match(writes[1].data, /USD,18\.25/);
     assert.deepEqual(errors, []);
+    if (platform === "android") {
+      await page.evaluate(() => sessionStorage.setItem("deny", "1"));
+      await page.reload();
+      await page.getByRole("alert").waitFor();
+      assert.equal(await page.locator("nav").count(), 0);
+    }
     await page.close();
     console.log(
       "PASS " +

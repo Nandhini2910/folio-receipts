@@ -27,3 +27,7 @@ Use native buttons, field labels and dialog semantics. Keep focus inside modal a
 
 ### Visual acceptance
 At 390×844, brand, month, balance, first action and dock should fit without scrolling. At 320 px wide prevent horizontal page scroll. At tablet width avoid stretching a transaction line across the entire screen. Inspect empty, populated, refund-heavy, over-limit, error and long-text states. Reference captures use synthetic records only. When changing layout regenerate the visual reference after comparing live values to the examples in SPEC.md.
+
+## 1.1 product review and access
+
+Android starts with a private unlock action. Review places grouped product lines just below the total, with category tiles, subtotals, edit and remove actions, followed by a reconciliation notice. Price edits remain provisional until Apply and Save. Category and currency buttons open a rounded choice sheet with a selected check, title and dismiss button. Insights separates the dated forecast and its data window from actual monthly totals.

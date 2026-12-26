@@ -1,7 +1,7 @@
 name: Folio native regression
 on:
   push:
-    branches: [main]
+    branches: [main, feature/secure-itemised-folio]
     paths:
       - 'src/**'
       - 'public/**'
@@ -97,7 +97,8 @@ jobs:
           sleep 12
           adb logcat -c
           trap 'adb logcat -d -t 2000 | grep -Ei "androidruntime|ANR in|chromium|WebViewFactory|folio.ledger|FATAL EXCEPTION" | tail -120 || true' EXIT
-          timeout 150 adb shell am instrument -w -r app.folio.ledger.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          adb shell locksettings set-pin 482653
+          timeout 150 adb shell am instrument -e folioEmulator true -w -r app.folio.ledger.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
           grep -F "OK (1 test)" "$RUNNER_TEMP/instrumentation.txt"
   web:
     runs-on: ubuntu-latest

@@ -1,9 +1,9 @@
 {
   "name": "folio",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Offline receipt scanner and spending tracker for Android and iOS",
   "scripts": {
-    "test": "tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "build": "node assets.mjs && tsc --noEmit && vite build",
     "dev": "node assets.mjs && vite",
     "sync": "npm run build && cap sync",

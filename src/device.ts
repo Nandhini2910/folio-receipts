@@ -1,4 +1,4 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Camera, CameraResultType, CameraSource } from "@capacitor/camera";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -161,6 +161,7 @@ export async function purgeExports(all = false) {
   }
 }
 export async function download(data: string, ext: "csv" | "json") {
+  await requireAccess();
   const name = "Folio-" + Date.now() + "." + ext;
   if (native) {
     const path = exportFolder + "/" + name;
@@ -195,4 +196,13 @@ export async function download(data: string, ext: "csv" | "json") {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   }
+}
+
+const access = registerPlugin<{
+  ready(): Promise<void>;
+  check(): Promise<void>;
+}>("LedgerAccess");
+export async function requireAccess(boot = false) {
+  if (Capacitor.getPlatform() === "android")
+    await (boot ? access.ready() : access.check());
 }
