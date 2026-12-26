@@ -54,3 +54,7 @@ F01–F12 were reviewed across three independent tracks covering domain logic, r
 Keyboard checks exposed hidden focus and a lost return target. Short screens now use a non-sticky header and the opener regains focus after dismissal. Native camera results survive Android activity recreation without replacing edits. Share cancellation no longer reports a failed export. Grant a short cache retention period to Android receivers because the chooser can close before a recipient reads the file. Limit file sharing paths, disable bridge logging and enable zoom. The app remains local-only.
 
 Run npm run verify, npm run webkit and npm run corpus. Tests include simulated Android and iOS bridges. Use verify.sh android on a prepared clean runner to check native packaging. Track the actual build and qualification state in VERIFICATION.md. Physical devices, field accuracy and signing are separate release gates.
+
+### Android launch diagnostics
+
+The hosted instrumented run reported keyDispatchingTimedOut after boot. The emulator now uses a smaller display, waits for launcher focus, installs the already verified packages and runs the same assertion directly through adb. Capture diagnostic logs on the fresh synthetic device. Do not treat compilation as evidence of launch.

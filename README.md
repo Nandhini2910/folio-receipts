@@ -66,7 +66,7 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
-Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
+Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android CI also checks launcher readiness before the offline smoke test. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Keep changes on main. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->
 
