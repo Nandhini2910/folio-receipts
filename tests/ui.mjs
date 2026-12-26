@@ -1,3 +1,4 @@
+import { choose } from "./picker.mjs";
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -107,7 +108,21 @@ try {
   );
   assert.equal(await field("Amount").inputValue(), "18.25");
   assert.equal(await field("Merchant").inputValue(), "GREEN MARKET");
+  assert.equal(await p.locator(".line").count(), 2);
   await shot("review");
+  await p.getByText("Apples", { exact: true }).click();
+  const picker = p.getByRole("button", { name: /Product category/ });
+  await picker.click();
+  await p.keyboard.press("ArrowDown");
+  assert.equal(
+    await p.locator("dialog[open] button:focus").getAttribute("aria-label"),
+    "Dining",
+  );
+  await p.keyboard.press("Escape");
+  await p.locator("dialog[open]").waitFor({ state: "hidden" });
+  await choose(p, "Product category", "Shopping");
+  await click("Apply product");
+  await p.locator(".groupTitle").getByText("Shopping").waitFor();
   await field("Merchant").fill("Green Market");
   const date = await field("Date").inputValue();
   await click("Save receipt");
@@ -121,13 +136,29 @@ try {
     assert.equal(await p.locator(".hero h1").innerText(), s);
   };
   await net("$18.25");
+  await click("Insights");
+  assert.equal(await p.locator(".forecast h3").innerText(), "$18.25");
+  assert.match(await p.locator(".forecast").innerText(), /Shopping[\s\S]*8.50/);
+  await click("Receipts");
+  await field("Search receipts").fill("apples");
+  await choose(p, "Filter category", "Shopping");
+  assert.equal(await p.locator(".row strong").innerText(), "$8.50");
+  await p.locator(".row").click();
+  await click("Add product");
+  await field("Product name").fill("Milk");
+  await field("Line price").fill("1.00");
+  await click("Apply product");
+  await click("Remove Milk");
+  await click("Save changes");
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
+  await click("Home");
   const add = async (name, value, cat, refund = false) => {
     await click("Scan");
     await p.getByRole("dialog").getByText("Enter manually").click();
     if (refund) await click("refund");
     await field("Merchant").fill(name);
     await field("Amount").fill(value);
-    await field("Receipt category").selectOption(cat);
+    await choose(p, "Receipt category", cat);
     await click("Save receipt");
   };
   accept = false;
@@ -157,7 +188,7 @@ try {
   await click("Receipts");
   await shot("ledger");
   await field("Search receipts").fill("coffee");
-  await field("Filter category").selectOption("Dining");
+  await choose(p, "Filter category", "Dining");
   assert.equal(await p.locator(".row").count(), 1);
   await p.locator(".row").first().click();
   await field("Amount").fill("7.75");
@@ -170,11 +201,11 @@ try {
   await click("Close");
   await click("Next month");
   await net("$225.20");
-  await field("Report currency").selectOption("EUR");
+  await choose(p, "Report currency", "EUR");
   await net("€0.00");
   await add("Euro Shop", "9", "Shopping");
   await net("€9.00");
-  await field("Report currency").selectOption("USD");
+  await choose(p, "Report currency", "USD");
   await net("$225.20");
   await click("Settings");
   await shot("settings");
@@ -186,6 +217,10 @@ try {
   assert.match(await exportFile("Export all as CSV"), /refund,USD,-5.00/);
   const backup = await exportFile("Back up with images");
   assert.equal(JSON.parse(backup).entries.length, 7);
+  assert.equal(
+    JSON.parse(backup).entries.find((e) => e.text).items[0].category,
+    "Shopping",
+  );
   await click("Erase local data");
   await net("$0.00");
   await click("Settings");

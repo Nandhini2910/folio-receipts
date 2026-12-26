@@ -9,7 +9,7 @@ Folio is a single-user Android and iOS receipt tracker. A shared React interface
 |Read first|What it governs|
 |---|---|
 |[STEERING.md](STEERING.md)|Product priorities, engineering constraints and how to settle competing proposals|
-|[SPEC.md](SPEC.md)|Requirements F01–F12, invariants, acceptance examples and quality targets|
+|[SPEC.md](SPEC.md)|Requirements F01–F20, invariants, acceptance examples and quality targets|
 |[ARCHITECTURE.md](ARCHITECTURE.md)|Implementation boundaries, data flows, failure handling and deployment|
 |[DESIGN.md](DESIGN.md) and [reference](reference/)|Screen behavior, accessibility and visual examples|
 |[DECISIONS.md](DECISIONS.md)|Alternatives considered, trade-offs and evidence that could change a decision|
@@ -62,3 +62,19 @@ The hosted instrumented run reported keyDispatchingTimedOut after boot. The emul
 ### Release-candidate evidence
 
 [Hosted job 160372609620](https://github.com/Nandhini2910/folio-receipts/actions/runs/51872448444/job/160372609620) passed the offline Android 15 launch assertion after launcher readiness and emulator configuration changes. Hosted web tests also passed. The test certificate matches the previous APK. The iOS job had no verified completion at recording time. Continue checking the native workflow and device-only gates before distribution.
+
+## 2026-12-26 · 1.1 preview, F01–F16
+
+Owner requested a feature branch and explicit approval before merge. Work is isolated on feature/secure-itemised-folio. Android checks the system credential, with a separate test package to protect existing installations. Reviewed products, proportional discounts and fallback amounts feed the monthly breakdown and next-month estimate. Updated pickers, fixtures, regression coverage and docs. See VERIFICATION.md for measured results and pending device checks. Preserve a pre-upgrade backup for old clients.
+
+### 1.1 verification follow-up
+
+The 49 tests, Chromium, WebKit, corpus, native sync, Android compilation, lint and package checks passed. Hosted Android 15 confirmed offline unlock and relock on revision d34028b. See VERIFICATION.md for evidence and open hardware checks. No merge authorised.
+
+## 2026-12-26 · 1.2 offline learning, F15–F20
+
+Owner requested the existing feature/secure-itemised-folio branch with no merge. Added per-category ridge regression with chronological model checks, empirical ranges, repeat purchase analysis, budget pace and interactive savings. Keep saved receipts as the only learning state. The previous preview signing key is unavailable, so aiPreview installs separately. Preserve the original app and transfer data via JSON. See VERIFICATION.md for results and remaining gates.
+
+### 1.2 verification follow-up
+
+Revision 567b475 passed the web and Android jobs, including the packaged offline model check on API 35. All 62 tests, the 100-image synthetic corpus, both browser suites and Android artifact checks passed. A regression test now covers expired events displacing upcoming purchases. Keep physical-device qualification and real-world accuracy separate from the synthetic evidence.

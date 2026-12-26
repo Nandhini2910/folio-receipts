@@ -1,4 +1,7 @@
+import { insights } from "./learning";
+import { requireAccess } from "./device";
 import {
+  useMemo,
   useLayoutEffect,
   useEffect,
   useRef,
@@ -23,6 +26,7 @@ import {
   ChartNoAxesColumn,
   Wallet,
   Settings,
+  ChevronDown,
   ChevronRight,
   ChevronLeft,
   ArrowRight,
@@ -43,6 +47,10 @@ import {
   ArrowDownLeft,
 } from "lucide-react";
 import {
+  products,
+  allocation,
+  productCategory,
+  type Product,
   cats,
   currencies,
   parse,
@@ -120,16 +128,292 @@ function Select({
   onChange: (s: string) => void;
   title: string;
 }) {
+  const sheet = useRef<HTMLDialogElement>(null);
+  if (
+    typeof HTMLDialogElement === "undefined" ||
+    !HTMLDialogElement.prototype.showModal
+  ) {
+    return (
+      <select
+        aria-label={title}
+        className="picker"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    );
+  }
   return (
-    <select
-      aria-label={title}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {options.map((o) => (
-        <option key={o}>{o}</option>
-      ))}
-    </select>
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={title + " · " + value}
+        value={value}
+        className="picker"
+        onClick={() => {
+          sheet.current!.showModal();
+          sheet
+            .current!.querySelector<HTMLButtonElement>("[aria-pressed=true]")
+            ?.focus();
+        }}
+      >
+        {cats.includes(value) && <Tile name={value} />}
+        <span>{value}</span>
+        <ChevronDown size={18} />
+      </button>
+      <dialog
+        className="options"
+        ref={sheet}
+        aria-label={title}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            event.preventDefault();
+            const choices = Array.from(
+              event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                "[aria-pressed]",
+              ),
+            );
+            const i = choices.indexOf(
+              document.activeElement as HTMLButtonElement,
+            );
+            choices[
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? choices.length - 1
+                  : (i +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      choices.length) %
+                    choices.length
+            ].focus();
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) sheet.current?.close();
+        }}
+      >
+        <div className="between sticky">
+          <h2>{title}</h2>
+          <button
+            type="button"
+            aria-label="Dismiss choices"
+            className="square"
+            onClick={() => sheet.current?.close()}
+          >
+            <X />
+          </button>
+        </div>
+        {options.map((o) => (
+          <button
+            type="button"
+            key={o}
+            aria-label={o}
+            aria-pressed={o === value}
+            onClick={() => {
+              sheet.current?.close();
+              onChange(o);
+            }}
+          >
+            {cats.includes(o) ? (
+              <Tile name={o} />
+            ) : currencies.includes(o) ? (
+              <span className="symbol" aria-hidden="true">
+                {
+                  {
+                    GBP: "£",
+                    USD: "$",
+                    INR: "₹",
+                    AUD: "A$",
+                    CAD: "C$",
+                    EUR: "€",
+                  }[o]
+                }
+              </span>
+            ) : (
+              <Shapes />
+            )}
+            {o}
+            {value === o && <Check size={20} />}
+          </button>
+        ))}
+      </dialog>
+    </>
+  );
+}
+
+function Basket({
+  entry,
+  total,
+  update,
+}: {
+  entry: Entry;
+  total: number;
+  update: (items: Product[]) => void;
+}) {
+  const items = entry.items ?? [];
+  const [editing, setEditing] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [choice, setChoice] = useState("");
+  const editor = useRef<HTMLInputElement>(null);
+  const format = (n: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: entry.currency,
+    }).format(n / 100);
+  const subtotal = items.reduce((n, i) => n + i.cents, 0);
+  function open(index: number) {
+    const item = items[index];
+    setName(item?.name ?? "");
+    setPrice(item ? (item.cents / 100).toFixed(2) : "");
+    setChoice(item?.category ?? "");
+    setEditing(index);
+    requestAnimationFrame(() => editor.current?.focus());
+  }
+  function apply() {
+    if (editing === null) return;
+    if (!name.trim() || !cents(price))
+      return alert(
+        "Enter a product and a positive price with up to two decimals.",
+      );
+    const next = items.slice();
+    next[editing] = {
+      name: name.trim(),
+      cents: cents(price),
+      category: choice || productCategory(name),
+    };
+    update(next);
+    setEditing(null);
+  }
+  return (
+    <div className="basket">
+      <div className="between">
+        <h2>Products{items.length ? " · " + items.length : ""}</h2>
+        {editing === null && items.length < 200 && (
+          <button
+            className="link"
+            type="button"
+            onClick={() => open(items.length)}
+          >
+            <Plus size={18} />
+            Add product
+          </button>
+        )}
+      </div>
+      {editing !== null && (
+        <div
+          className="editor"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              apply();
+            }
+          }}
+        >
+          <label>
+            Product name
+            <input
+              ref={editor}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={100}
+            />
+          </label>
+          <label>
+            Line price
+            <input
+              inputMode="decimal"
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+            />
+          </label>
+          <Select
+            title="Product category"
+            options={cats}
+            value={choice || productCategory(name)}
+            onChange={setChoice}
+          />
+          <div className="between">
+            <button
+              type="button"
+              className="link"
+              onClick={() => setEditing(null)}
+            >
+              Cancel
+            </button>
+            <button className="link" type="button" onClick={apply}>
+              <Check size={18} />
+              Apply product
+            </button>
+          </div>
+        </div>
+      )}
+      {!items.length && (
+        <p>
+          {entry.text
+            ? "No product prices recognised. Add lines manually or save the receipt total."
+            : "Optional · Add individual prices to split spending."}
+        </p>
+      )}
+      {cats.map((cat) => {
+        const group = items
+          .map((item, i) => ({ item, i }))
+          .filter((r) => r.item.category === cat);
+        if (!group.length) return null;
+        return (
+          <div key={cat} className="productGroup">
+            <div className="groupTitle">
+              <Tile name={cat} />
+              <b>{cat}</b>
+              <strong>
+                {format(group.reduce((n, r) => n + r.item.cents, 0))}
+              </strong>
+            </div>
+            {group.map(({ item, i }) => (
+              <div key={i} className="line">
+                <button
+                  type="button"
+                  disabled={editing !== null}
+                  onClick={() => open(i)}
+                >
+                  <span>{item.name}</span>
+                  <b>{format(item.cents)}</b>
+                  <ChevronRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  disabled={editing !== null}
+                  aria-label={"Remove " + item.name}
+                  onClick={() => update(items.filter((_, k) => k !== i))}
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {!!items.length && (
+        <p role="status">
+          {total === subtotal
+            ? "Prices match · Spending split by product."
+            : "Products " +
+              format(subtotal) +
+              " · " +
+              format(Math.abs(total - subtotal)) +
+              (total > subtotal ? " below" : " above") +
+              " receipt total. " +
+              (total > subtotal
+                ? "Remainder assigned to " + entry.category + "."
+                : "Prices scaled proportionally in reports.")}
+        </p>
+      )}
+    </div>
   );
 }
 function Modal({
@@ -175,6 +459,239 @@ function Modal({
 }
 const newId = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+function ForecastPanel({
+  v,
+  money,
+}: {
+  v: Vault;
+  money: (n: number) => string;
+}) {
+  const asOf = today(),
+    month = asOf.slice(0, 7);
+  const plan = useMemo(() => insights(v, asOf), [v, asOf]);
+  const { rows, band, total, budget, habit, repeats, review } = plan;
+  const [chosen, setChosen] = useState("");
+  const [percent, setPercent] = useState(10);
+  const target =
+    rows.find((r) => r.category === chosen) ??
+    rows.find((r) => r.category === review?.category) ??
+    rows.find((r) => ["Dining", "Shopping"].includes(r.category)) ??
+    rows[0];
+  const optional = repeats.find(
+    (r) =>
+      r.category === target?.category &&
+      ["Dining", "Shopping"].includes(r.category) &&
+      r.cost <= target.cents,
+  );
+  const saving = target ? Math.round((target.cents * percent) / 100) : 0;
+  const dateLabel = (s: string) =>
+    new Date(s + "T12:00").toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+    });
+  const learned = rows.filter((r) => r.weight > 0).length;
+  return (
+    <>
+      <article className="forecast">
+        <div className="forecastHeading">
+          <small>FORECAST · {label(move(month, 1))}</small>
+          <ShieldCheck size={19} aria-label="On device" />
+        </div>
+        <h2>Expected spending</h2>
+        {rows.length ? (
+          <>
+            <h3>{money(total)}</h3>
+            {band && (
+              <div className="band">
+                Estimated range{" "}
+                <b>
+                  {money(band.low)} – {money(band.high)}
+                </b>
+              </div>
+            )}
+            <p>
+              {learned
+                ? `Hybrid model · ${plan.history} completed months. Learned trends improved past estimates in ${learned} ${learned === 1 ? "category" : "categories"}.`
+                : plan.months
+                  ? `Average of the last ${plan.months} completed ${plan.months === 1 ? "month" : "months"} in ${v.currency}.`
+                  : "Early estimate based on this month so far."}
+            </p>
+            {rows.map((r) => (
+              <div className="projection" key={r.category}>
+                <div className="row">
+                  <Tile name={r.category} />
+                  <div>
+                    <b>{r.category}</b>
+                    <span className="signal">
+                      {r.trend === "Early" ? "Limited history" : r.trend}
+                      {r.weight > 0 ? " · Hybrid" : ""}
+                    </span>
+                  </div>
+                  <strong>{money(r.cents)}</strong>
+                </div>
+                {r.band && (
+                  <div className="limits">
+                    {money(r.band.low)} – {money(r.band.high)}
+                  </div>
+                )}
+              </div>
+            ))}
+            <details className="method">
+              <summary>How Folio estimates</summary>
+              <p>
+                Folio learns on this device from saved {v.currency} receipts.
+                Refunds reduce spending. Missing months count as zero in the
+                three-month average. Categories with net credits are excluded.
+              </p>
+              <p>
+                After six consecutive months with receipts, Folio fits a trend
+                for each category. It blends that trend with the average only if
+                it lowered errors by over 10% in tests on earlier months. Gaps
+                restart the learning period.
+              </p>
+              <p>
+                {band
+                  ? "Ranges use the 80th percentile of absolute errors from " +
+                    (plan.history - 3) +
+                    " past forecasts, with a minimum margin of 5%. Actual spending can fall outside the range."
+                  : "Ranges appear after six consecutive completed months. More receipts help distinguish trends from occasional purchases."}
+              </p>
+            </details>
+          </>
+        ) : (
+          <p>
+            Save purchases in {v.currency} to start forecasting. Estimates
+            update when you add or correct a receipt.
+          </p>
+        )}
+      </article>
+      {budget && (
+        <article className="pace">
+          <small>{label(month)} · Budget pace</small>
+          <h2>
+            {budget.crossing === asOf
+              ? "Already over budget"
+              : budget.crossing
+                ? "May exceed budget on " + dateLabel(budget.crossing)
+                : budget.projected === null
+                  ? "Waiting for purchases"
+                  : "Within budget at this pace"}
+          </h2>
+          <p>
+            {money(budget.spent)} spent against {money(budget.limit)}.
+            {budget.projected !== null && (
+              <>
+                {" "}
+                Projected month-end spending <b>
+                  {money(budget.projected)}
+                </b>.{" "}
+                {budget.projected > budget.limit
+                  ? money(budget.projected - budget.limit) + " over the limit."
+                  : money(budget.limit - budget.projected) + " left."}
+              </>
+            )}
+          </p>
+          {budget.projected !== null && (
+            <small>
+              Based on daily spending so far, with more weight on recent full
+              months early in the month.
+            </small>
+          )}
+        </article>
+      )}
+      {(habit || repeats.length > 0) && (
+        <article className="patterns">
+          <h2>Shopping patterns</h2>
+          {habit && (
+            <p>
+              In the last 90 days you recorded{" "}
+              <b>
+                {habit.visits} purchases at {habit.name}
+              </b>
+              , averaging {money(Math.round(habit.spent / habit.visits))} each.
+            </p>
+          )}
+          {repeats.length > 0 && (
+            <>
+              <small>Likely repeat purchases</small>
+              {repeats.map((r, i) => (
+                <div className="repeat" key={i}>
+                  <div>
+                    <b>{r.name}</b>
+                    <span className="signal">
+                      {r.monthly
+                        ? "Monthly"
+                        : r.interval === 1
+                          ? "About every day"
+                          : "About every " + r.interval + " days"}
+                    </span>
+                  </div>
+                  <div>
+                    <b>{dateLabel(r.due)}</b>
+                    <span className="signal">~ {money(r.cost)}</span>
+                  </div>
+                </div>
+              ))}
+              <small>
+                Based on typical gaps and recorded prices. These estimates add
+                no extra charges to the forecast.
+              </small>
+            </>
+          )}
+        </article>
+      )}
+      {target && (
+        <article className="saving">
+          <h2>Explore savings</h2>
+          {review && (
+            <p className="notice">
+              Worth reviewing · {review.category} is already{" "}
+              {money(review.extra)} above your usual {money(review.typical)} for
+              a full month. Check for optional purchases or duplicate receipts.
+            </p>
+          )}
+          <p>
+            Try reducing a category next month. This leaves your budget and
+            receipts unchanged.
+          </p>
+          <Select
+            title="Savings category"
+            value={target.category}
+            options={rows.map((r) => r.category)}
+            onChange={setChosen}
+          />
+          {optional && (
+            <p>
+              One fewer purchase {optional.merchant ? "at" : "of"}{" "}
+              <b>{optional.name}</b> could save about {money(optional.cost)},
+              based on your recent prices.
+            </p>
+          )}
+          <div className="reductions">
+            {[5, 10, 15, 20].map((p) => (
+              <button
+                type="button"
+                key={p}
+                aria-pressed={percent === p}
+                onClick={() => setPercent(p)}
+              >
+                {p}%
+              </button>
+            ))}
+          </div>
+          <div className="outcome" aria-live="polite">
+            <strong>Save {money(saving)}</strong>
+            <p>
+              Aim for {money(target.cents - saving)} in {target.category}. Your
+              estimated total would be {money(total - saving)}.
+            </p>
+          </div>
+        </article>
+      )}
+    </>
+  );
+}
+
 function Folio({ initial }: { initial: Vault }) {
   const [v, setV] = useState(initial),
     [tab, setTab] = useState(0),
@@ -226,18 +743,20 @@ function Folio({ initial }: { initial: Vault }) {
     rows = period(v, month),
     net = sum(rows),
     diff = net - sum(period(v, move(month, -1)));
+  const splits = new Map(rows.map((e) => [e, allocation(e)]));
   const groups = cats
     .map((name) => ({
       name,
-      n: sum(rows.filter((e) => e.category === name)),
+      n: rows.reduce((n, e) => n + (splits.get(e)![name] ?? 0), 0),
       color: colors[cats.indexOf(name)],
     }))
-    .filter((g) => rows.some((e) => e.category === g.name))
+    .filter((g) => rows.some((e) => g.name in splits.get(e)!))
     .sort((a, b) => b.n - a.n);
   const filtered = rows.filter(
     (e) =>
-      (category === "All categories" || e.category === category) &&
-      (e.merchant + " " + e.notes)
+      (category === "All categories" || category in splits.get(e)!) &&
+      [e.merchant, e.notes, ...(e.items ?? []).map((i) => i.name)]
+        .join(" ")
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
   );
@@ -252,7 +771,7 @@ function Folio({ initial }: { initial: Vault }) {
     if (lock.current) return;
     if (
       (modal === "Review" || modal === "Monthly budget") &&
-      dirty.current &&
+      (dirty.current || document.querySelector(".basket .editor")) &&
       !confirm("Discard your unsaved changes?")
     )
       return;
@@ -283,7 +802,9 @@ function Folio({ initial }: { initial: Vault }) {
   useEffect(() => {
     if (!native) return;
     const handler = Device.addListener("backButton", () => {
-      if (modal) close();
+      const picker = document.querySelector<HTMLDialogElement>("dialog[open]");
+      if (picker) picker.close();
+      else if (modal) close();
       else if (tab) go(0);
       else Device.minimizeApp();
     });
@@ -296,6 +817,7 @@ function Folio({ initial }: { initial: Vault }) {
     lock.current = true;
     setBusy(true);
     try {
+      await requireAccess();
       setV(await save(next));
       setModal("");
       setDraft(null);
@@ -326,7 +848,9 @@ function Folio({ initial }: { initial: Vault }) {
       kind: "purchase",
       cents: 0,
     };
-    setDraft(e);
+    setDraft(
+      e.items || !e.text ? e : { ...e, items: products(e.text, v.entries) },
+    );
     setPrice(e.cents ? (e.cents / 100).toFixed(2) : "");
     setZoom(false);
     dirty.current = false;
@@ -338,6 +862,8 @@ function Folio({ initial }: { initial: Vault }) {
   }
   function submit() {
     if (!draft || lock.current) return;
+    if (document.querySelector(".basket .editor"))
+      return alert("Apply or cancel the product edit before saving.");
     const e = {
       ...draft,
       merchant: draft.merchant.trim(),
@@ -549,14 +1075,24 @@ function Folio({ initial }: { initial: Vault }) {
       )}
     </article>
   );
+  function visibleAmount(e: Entry) {
+    return tab === 1 && category !== "All categories"
+      ? splits.get(e)![category]
+      : amount(e);
+  }
   function list(items: Entry[]) {
     return items.map((e) => (
       <button className="row" key={e.id} onClick={() => review(e)}>
-        <Tile name={e.category} />
+        <Tile
+          name={
+            tab === 1 && category !== "All categories" ? category : e.category
+          }
+        />
         <span className="grow">
           <b>{e.merchant}</b>
           <small>
-            {e.category} ·{" "}
+            {tab === 1 && category !== "All categories" ? category : e.category}{" "}
+            {e.items?.length ? "· " + e.items.length + " products" : ""} ·{" "}
             {new Date(e.date + "T12:00").toLocaleDateString("en-US", {
               month: "short",
               day: "numeric",
@@ -564,7 +1100,7 @@ function Folio({ initial }: { initial: Vault }) {
           </small>
         </span>
         <strong className={e.kind === "refund" ? "green" : ""}>
-          {money(amount(e))}
+          {money(visibleAmount(e))}
         </strong>
         <ChevronRight />
       </button>
@@ -686,8 +1222,11 @@ function Folio({ initial }: { initial: Vault }) {
               />
             </div>
             <div className="between">
-              <p>{filtered.length} receipts</p>
-              <b>{money(sum(filtered))}</b>
+              <p>
+                {filtered.length}{" "}
+                {filtered.length === 1 ? "receipt" : "receipts"}
+              </p>
+              <b>{money(filtered.reduce((n, e) => n + visibleAmount(e), 0))}</b>
             </div>
             {list(filtered)}
             {!filtered.length &&
@@ -731,7 +1270,10 @@ function Folio({ initial }: { initial: Vault }) {
                 </p>
               </article>
             </div>
-            {breakdown}
+            <div>
+              <ForecastPanel key={v.currency} v={v} money={money} />
+              {breakdown}
+            </div>
           </div>
         )}
         {tab === 4 && (
@@ -907,7 +1449,7 @@ function Folio({ initial }: { initial: Vault }) {
                 Records live on this device. Back up before uninstalling or
                 clearing storage. Exports are unencrypted. Keep them private.
               </p>
-              <label>
+              <div className="field">
                 Report currency
                 <Select
                   title="Choose currency"
@@ -917,7 +1459,7 @@ function Folio({ initial }: { initial: Vault }) {
                     write({ ...v, currency }, "Showing " + currency)
                   }
                 />
-              </label>
+              </div>
               <button
                 className="secondary"
                 onClick={() =>
@@ -1031,7 +1573,7 @@ function Folio({ initial }: { initial: Vault }) {
                     }}
                   />
                 </label>
-                <label>
+                <div className="field">
                   Currency
                   <Select
                     title="Receipt currency"
@@ -1039,8 +1581,13 @@ function Folio({ initial }: { initial: Vault }) {
                     value={draft.currency}
                     onChange={(currency) => patch({ currency })}
                   />
-                </label>
+                </div>
               </div>
+              <Basket
+                entry={draft}
+                total={cents(price)}
+                update={(items) => patch({ items })}
+              />
               <label>
                 Merchant
                 <input
@@ -1061,7 +1608,7 @@ function Folio({ initial }: { initial: Vault }) {
                   onChange={(e) => patch({ date: e.target.value })}
                 />
               </label>
-              <label>
+              <div className="field">
                 Category
                 <Select
                   title="Receipt category"
@@ -1069,7 +1616,8 @@ function Folio({ initial }: { initial: Vault }) {
                   value={draft.category}
                   onChange={(category) => patch({ category })}
                 />
-              </label>
+              </div>
+
               <label>
                 Notes (optional)
                 <textarea
@@ -1109,7 +1657,8 @@ function Folio({ initial }: { initial: Vault }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
-read()
+requireAccess(true)
+  .then(() => read())
   .then((initial) => root.render(<Folio initial={initial} />))
   .catch(() =>
     root.render(

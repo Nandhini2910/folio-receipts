@@ -9,7 +9,9 @@ export const cats = [
   "Travel",
   "Other",
 ];
+export type Product = { name: string; cents: number; category: string };
 export type Entry = {
+  items?: Product[];
   id: string;
   merchant: string;
   cents: number;
@@ -112,7 +114,21 @@ export function validate(v: Vault): Vault {
   for (const e of v.entries) {
     if (
       !e ||
-      Object.keys(e).length !== 10 ||
+      Object.keys(e).length !==
+        (Object.prototype.hasOwnProperty.call(e, "items") ? 11 : 10) ||
+      (Object.prototype.hasOwnProperty.call(e, "items") &&
+        (!Array.isArray(e.items) ||
+          e.items.length > 200 ||
+          e.items.some(
+            (i) =>
+              !i ||
+              Object.keys(i).length !== 3 ||
+              typeof i.name !== "string" ||
+              !i.name.trim() ||
+              i.name.length > 100 ||
+              !validAmount(i.cents) ||
+              !cats.includes(i.category),
+          ))) ||
       !validAmount(e.cents) ||
       ![
         e.id,
@@ -261,7 +277,7 @@ export function parse(text: string, currency: string) {
       ? "USD"
       : currency);
   const index = [
-    /market|grocery|grocer|foods|supermart/i,
+    /market|sainsbury|tesco|lidl|aldi|asda|waitrose|morrisons|grocery|grocer|foods|supermart/i,
     /restaurant|cafe|coffee|pizza|bistro|kitchen/i,
     /uber|fuel|gas |taxi|metro/i,
     /store|shop|clothing/i,
@@ -294,4 +310,130 @@ export function csv(v: Vault) {
       ].join(","),
     ),
   ].join("\r\n");
+}
+
+const productRules: [string, RegExp][] = [
+  [
+    "Health",
+    /\b(toothpaste|toothbrush|paracetamol|ibuprofen|vitamins?|shampoo|soap|deodorant|medicine|bandages?|tablets?|dental|sunscreen)\b/i,
+  ],
+  [
+    "Shopping",
+    /\b(bags?|laundry|detergent|cleaner|bleach|tissue|foil|kitchen roll|toilet|batteries|shirt|socks|clothing|cable|charger|washing up|wipes)\b/i,
+  ],
+  ["Transport", /\b(diesel|petrol|fuel|parking|taxi|bus fare|unleaded)\b/i],
+  ["Bills", /\b(broadband|electricity|utility|phone bill)\b/i],
+  ["Travel", /\b(hotel|flight|airfare|lodging)\b/i],
+  [
+    "Dining",
+    /\b(latte|cappuccino|espresso|takeaway|burger meal|flat white)\b/i,
+  ],
+  [
+    "Groceries",
+    /\b(apples?|bananas?|oranges?|grapes?|berries|strawberries|pears?|lemons?|avocados?|fruit|vegetables?|carrots?|tomato(es)?|onions?|potato(es)?|spinach|lettuce|broccoli|peppers?|cucumber|salad|milk|bread|loaf|eggs?|butter|cheese|yogh?urt|cream|chicken|beef|pork|bacon|ham|meat|fish|salmon|tuna|rice|pasta|noodles|beans|lentils|cereal|oats|flour|oil|sugar|salt|spices?|chocolate|biscuits?|crisps|chips|nuts|juice|tea|coffee|water|cola|pizza|soup|cake|sauce|sandwich|baguette|croissant|mushrooms?)\b/i,
+  ],
+];
+export function productCategory(name: string) {
+  return productRules.find(([, pattern]) => pattern.test(name))?.[0] ?? "Other";
+}
+export function products(text: string, history: Entry[] = []): Product[] {
+  const previous = new Map<string, string>();
+  for (const e of history)
+    for (const item of e.items ?? []) {
+      const key = normalizeMerchant(item.name);
+      if (!previous.has(key)) previous.set(key, item.category);
+    }
+  const found: Product[] = [];
+  for (const raw of text.slice(0, 12000).split(/\r?\n/)) {
+    const line = raw
+      .trim()
+      .replace(/^\d{6,14}\s+/, "")
+      .replace(/\s*[.]{2,}\s*/g, " ");
+    if (/^(?:grand total|total|amount (?:paid|due))\b/i.test(line)) break;
+    if (
+      /^(?:sub\s*total|grand total|total|amount|balance|payment|tax|vat|cash|change|tender|card|debit|credit|visa|mastercard|amex|contactless|discount|savings?|coupon|clubcard|nectar|refund|tip|service charge|rounding|points|you saved|paid|net total)\b/i.test(
+        line,
+      )
+    )
+      continue;
+    const match = line.match(
+      /^(.{1,100}?)(?:\s+|(?=[£$€₹]))(?:(?:GBP|EUR|USD|CAD|AUD|INR|[£€$₹])\s*)?(\d{1,9}[.,]\d{2})(?:\s*[A-Z*])?$/i,
+    );
+    if (!match) continue;
+    const name = match[1].trim(),
+      price = cents(match[2]);
+    if (
+      !price ||
+      !/[a-z]{2}/i.test(name) ||
+      /[-@]$|\b(?:discount|savings?|coupon|subtotal|total|loyalty)\b/i.test(
+        name,
+      )
+    )
+      continue;
+    found.push({
+      name,
+      cents: price,
+      category: previous.get(normalizeMerchant(name)) ?? productCategory(name),
+    });
+    if (found.length === 200) break;
+  }
+  return found;
+}
+export function allocation(e: Entry): Record<string, number> {
+  const subtotal = e.items?.reduce((n, i) => n + i.cents, 0) ?? 0;
+  if (!subtotal) return { [e.category]: amount(e) };
+  const result: Record<string, number> = {};
+  const sign = e.kind === "refund" ? -1 : 1;
+  // Round cumulative shares, so even a one-cent discount reconciles exactly.
+  let running = 0,
+    allocated = 0;
+  for (const item of e.items!) {
+    running += item.cents;
+    const next =
+      subtotal <= e.cents
+        ? running
+        : Number(
+            (BigInt(running) * BigInt(e.cents) +
+              BigInt(Math.floor(subtotal / 2))) /
+              BigInt(subtotal),
+          );
+    if (next > allocated)
+      result[item.category] =
+        (result[item.category] ?? 0) + sign * (next - allocated);
+    allocated = next;
+  }
+  if (e.cents > subtotal)
+    result[e.category] =
+      (result[e.category] ?? 0) + sign * (e.cents - subtotal);
+  return result;
+}
+// Estimate a typical full month from up to three completed calendar months.
+export function forecast(v: Vault, current: string) {
+  const start = move(current, -3);
+  const totals: Record<string, number> = {};
+  let first = current;
+  let hasHistory = false;
+  for (const e of v.entries) {
+    const month = e.date.slice(0, 7);
+    if (e.currency !== v.currency || month >= current) continue;
+    if (month < first) first = month;
+    if (month < start) continue;
+    hasHistory = true;
+    for (const [category, n] of Object.entries(allocation(e)))
+      totals[category] = (totals[category] ?? 0) + n;
+  }
+  const months = [1, 2, 3].filter((n) => move(current, -n) >= first).length;
+  if (!hasHistory) {
+    for (const e of period(v, current))
+      for (const [category, n] of Object.entries(allocation(e)))
+        totals[category] = (totals[category] ?? 0) + n;
+  }
+  const rows = Object.entries(totals)
+    .map(([category, n]) => ({
+      category,
+      cents: Math.round(n / (hasHistory ? months : 1)),
+    }))
+    .filter((r) => r.cents > 0)
+    .sort((a, b) => b.cents - a.cents);
+  return { months: hasHistory ? months : 0, rows };
 }

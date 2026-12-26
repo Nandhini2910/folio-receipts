@@ -14,7 +14,7 @@
   font-variant-numeric: tabular-nums;
 }
 button,
-select,
+.picker,
 input,
 textarea {
   font: inherit;
@@ -25,7 +25,7 @@ textarea {
 }
 button,
 summary,
-select {
+.picker {
   cursor: pointer;
 }
 button,
@@ -88,7 +88,7 @@ main {
   transform: rotate(-7deg);
   border-radius: 12px;
 }
-.tools select,
+.tools .picker,
 .square,
 .month button:not(:nth-child(2)) {
   background: white;
@@ -100,7 +100,7 @@ main {
 .month button:not(:nth-child(2)) {
   width: 48px;
 }
-.tools select {
+.tools .picker {
   font-weight: 800;
   font-size: 0.86rem;
   padding: 0 8px;
@@ -402,6 +402,7 @@ section {
 section h2 {
   font-size: 1.35rem;
 }
+.field,
 label {
   display: block;
   font-size: 0.86rem;
@@ -410,7 +411,7 @@ label {
   margin: 12px 0;
 }
 input,
-select,
+.picker,
 textarea,
 .filters label {
   display: block;
@@ -443,7 +444,7 @@ textarea,
   margin: 0;
   border: none;
 }
-.filters select {
+.filters .picker {
   width: 43%;
   margin: 0;
   font-size: 0.87rem;
@@ -556,7 +557,7 @@ pre {
     flex-direction: column;
     align-items: stretch;
   }
-  .filters select {
+  .filters .picker {
     width: 100%;
   }
   nav button {
@@ -639,7 +640,7 @@ nav button {
     flex-direction: column;
     align-items: stretch;
   }
-  .filters select {
+  .filters .picker {
     width: 100%;
   }
 }
@@ -700,4 +701,279 @@ section {
   section {
     scroll-padding-top: 12px;
   }
+}
+button.picker {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 8px 12px;
+  gap: 8px;
+  color: #312752;
+  background: #f9f8ff;
+  border-color: #ded7f8;
+}
+.picker > span:not(.tile) {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.picker > svg,
+.options button > svg:last-child {
+  margin-left: auto;
+  color: var(--purple);
+  flex: none;
+}
+.tools .picker {
+  margin: 0;
+  color: var(--purple);
+}
+.inputs .field {
+  margin-bottom: 0;
+}
+.options {
+  color: inherit;
+  background: white;
+  border: none;
+  border-radius: 24px;
+  padding: 0 16px calc(16px + var(--bottom));
+  width: min(440px, 96vw);
+  max-width: 96vw;
+  max-height: 85vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 18px 64px #14132f33;
+}
+.options::backdrop {
+  background: #14132f77;
+}
+@media (max-width: 560px) {
+  .options {
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+  }
+}
+.options h2 {
+  font-size: 1.12rem;
+  margin: 0;
+}
+.options button[aria-pressed] {
+  width: 100%;
+  padding: 8px;
+  gap: 12px;
+  justify-content: flex-start;
+  border-radius: 15px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 90px;
+}
+.options button[aria-pressed="true"] {
+  background: #f0edff;
+  color: #5023c4;
+}
+.symbol,
+.picker .tile,
+.basket .tile {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+}
+.symbol {
+  display: grid;
+  place-items: center;
+  background: #ede9ff;
+  color: #5023c4;
+}
+.basket {
+  margin: 20px 0;
+  border-block: 1px dashed #dcd9ef;
+  padding: 8px 0;
+}
+.basket .between,
+.groupTitle,
+.line,
+.forecast .row {
+  flex-wrap: wrap;
+}
+.basket h2 {
+  font-size: 1.08rem;
+}
+.basket p,
+.forecast p {
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.productGroup,
+.editor {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin: 10px 0;
+  overflow: hidden;
+}
+.editor {
+  padding: 0 12px 8px;
+  background: #fafaff;
+}
+.groupTitle,
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f7f8fc;
+}
+.groupTitle strong {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.line {
+  background: white;
+  padding: 0 4px 0 12px;
+  border-top: 1px solid var(--line);
+  gap: 0;
+}
+.line button:first-child {
+  flex: 1;
+  flex-wrap: wrap;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.line span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.line button:last-child {
+  width: 44px;
+  color: var(--muted);
+}
+.line b {
+  overflow-wrap: anywhere;
+}
+.forecast {
+  background: linear-gradient(155deg, #f0edff, white 60%);
+}
+.forecast small,
+.forecast h3 {
+  color: #5023c4;
+  font-weight: 800;
+}
+.forecast h3 {
+  font-size: 1.85rem;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 480px) {
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .filters .picker {
+    width: 100%;
+  }
+}
+.forecastHeading,
+.band,
+.repeat,
+.reductions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.forecastHeading {
+  color: #5023c4;
+  margin-bottom: 10px;
+}
+.band,
+.outcome {
+  border-radius: 14px;
+  background: #e2faf1;
+  color: #125842;
+  padding: 12px;
+  font-size: 0.87rem;
+}
+.projection + .projection,
+.repeat,
+.method {
+  border-top: 1px solid var(--line);
+}
+.projection .row > div,
+.repeat > div {
+  min-width: 0;
+}
+.signal,
+.limits {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  margin-top: 3px;
+}
+.limits {
+  text-align: right;
+  margin: -6px 0 12px;
+}
+.method summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.method summary::after {
+  content: "+";
+}
+.method[open] summary::after {
+  content: "−";
+}
+.forecast,
+.saving,
+.patterns,
+.pace {
+  overflow-wrap: anywhere;
+}
+.pace small,
+.patterns small {
+  font-weight: 740;
+}
+.pace h2 {
+  margin-top: 8px;
+}
+.pace p,
+.patterns p,
+.saving p {
+  font-size: 0.9rem;
+}
+.repeat {
+  padding: 14px 0;
+  font-size: 0.93rem;
+}
+.repeat:last-of-type {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+.repeat > div:last-child {
+  text-align: right;
+  margin-left: auto;
+}
+.reductions {
+  margin: 12px 0;
+}
+.reductions button {
+  border-radius: 14px;
+  background: #f2f0ff;
+  flex: 1 0 3.15rem;
+  color: #5023c4;
+  min-width: 44px;
+}
+.reductions button[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+.outcome strong {
+  font-size: 1.12rem;
+}
+.outcome p {
+  margin: 4px 0 0;
+  color: inherit;
 }

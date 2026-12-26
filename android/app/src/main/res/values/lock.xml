@@ -1,0 +1,7 @@
+<resources>
+    <string name="locked">Folio is locked</string>
+    <string name="unlock_folio">Unlock Folio</string>
+    <string name="verify_owner">Confirm your screen lock to access your private ledger.</string>
+    <string name="setup_lock">Set a PIN, pattern or password in Android security settings, then return to unlock Folio.</string>
+    <string name="auth_error">Android could not verify your screen lock. Try again.</string>
+</resources>

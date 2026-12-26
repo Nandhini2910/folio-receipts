@@ -1,3 +1,4 @@
+import { choose } from "./picker.mjs";
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { preview } from "vite";
@@ -43,7 +44,7 @@ try {
     await field("Merchant").fill("Market & Tea");
     await field("Notes (optional)").fill("Late TRIP");
     await field("Date").fill("2024-12-31");
-    await field("Receipt category").selectOption("Dining");
+    await choose(p, "Receipt category", "Dining");
     await click("Save receipt");
     await close();
   };
@@ -67,11 +68,11 @@ try {
   await click("Receipts");
   await field("Search receipts").fill("tRiP");
   assert.equal(await p.locator(".row").count(), 2);
-  await field("Filter category").selectOption("Bills");
+  await choose(p, "Filter category", "Bills");
   await click("No matches · Clear filters");
   await p.locator(".row").first().click();
   await field("Date").fill("2025-01-01");
-  await field("Receipt currency").selectOption("GBP");
+  await choose(p, "Receipt currency", "GBP");
   await click("Save changes");
   await close();
   await shown("January 2025");
@@ -79,8 +80,13 @@ try {
   await net("£10.75");
   await p.reload();
   await p.locator("nav").waitFor();
-  assert.equal(await field("Report currency").inputValue(), "GBP");
-  await field("Report currency").selectOption("USD");
+  assert.equal(
+    await p
+      .getByRole("button", { name: "Report currency" })
+      .getAttribute("value"),
+    "GBP",
+  );
+  await choose(p, "Report currency", "USD");
   await net("$0.00");
   await add(true);
   await net("$0.00");
@@ -157,16 +163,21 @@ try {
   const other = await context.newPage();
   await other.goto(url);
   await other.locator("nav").waitFor();
-  await other.getByLabel("Report currency").selectOption("EUR");
+  await choose(other, "Report currency", "EUR");
   await other.getByText("Showing EUR").waitFor();
   await Promise.all([
     p.waitForEvent("dialog"),
-    field("Report currency").selectOption("CAD"),
+    choose(p, "Report currency", "CAD"),
   ]);
   assert.match(dialogs.pop(), /changed elsewhere/);
   await p.reload();
   await p.locator("nav").waitFor();
-  assert.equal(await field("Report currency").inputValue(), "EUR");
+  assert.equal(
+    await p
+      .getByRole("button", { name: "Report currency" })
+      .getAttribute("value"),
+    "EUR",
+  );
   await other.close();
   await p.route("**/ocr/eng.traineddata.bin", (route) => route.abort());
   await click("Scan");

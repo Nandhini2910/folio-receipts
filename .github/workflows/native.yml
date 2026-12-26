@@ -1,7 +1,7 @@
 name: Folio native regression
 on:
   push:
-    branches: [main]
+    branches: [main, feature/secure-itemised-folio]
     paths:
       - 'src/**'
       - 'public/**'
@@ -58,8 +58,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci && npm test && npm run sync
-      - run: cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintRelease :app:assembleRelease :app:bundleRelease
+      - run: cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleAiPreview :app:lintRelease :app:assembleRelease :app:bundleRelease
       - run: npm run check-apk -- --release
+      - run: npm run check-apk -- android/app/build/outputs/apk/aiPreview/app-aiPreview.apk --ai-preview
       - name: Boot Android and exercise the packaged WebView
         run: |
           set -eo pipefail
@@ -97,7 +98,8 @@ jobs:
           sleep 12
           adb logcat -c
           trap 'adb logcat -d -t 2000 | grep -Ei "androidruntime|ANR in|chromium|WebViewFactory|folio.ledger|FATAL EXCEPTION" | tail -120 || true' EXIT
-          timeout 150 adb shell am instrument -w -r app.folio.ledger.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
+          adb shell locksettings set-pin 482653
+          timeout 150 adb shell am instrument -e folioEmulator true -w -r app.folio.ledger.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/instrumentation.txt"
           grep -F "OK (1 test)" "$RUNNER_TEMP/instrumentation.txt"
   web:
     runs-on: ubuntu-latest

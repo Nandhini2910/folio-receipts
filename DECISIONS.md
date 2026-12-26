@@ -17,3 +17,13 @@ Version 1.0 · Decision record for the first installable build
 |Can a browser pass stand in for testing the installed package?|Require binary inspection and native testing. The Android asset packager changed an OCR filename even though the browser could read it.|The package test compares all built web files byte for byte, checks SDK levels and verifies the APK signature. Physical-device checks remain separate.|
 |Can one UI serve iOS and Android?|Share typed components and isolate camera, photo selection, file sharing and hardware Back in platform code. This cuts rule drift at the cost of WebView-specific risks.|Two browser engines exercise the same user journeys. Require native launch and camera checks on both platforms.|
 |Should a portable backup be encrypted inside the app?|A portable JSON file avoids forgotten keys and permits recovery with ordinary tools, at the cost of plaintext exposure. Warn before export. Do not market this as encrypted storage.|Require a separate design review for password recovery and authenticated encryption before handling higher sensitivity documents.|
+
+## 1.1 decisions
+
+Use Android system credential confirmation to preserve offline operation without keeping an app password. The shared device credential grants one owner role. Separate users would require a new identity model. Preserve the normal application ID for upgrades and provide a separate preview variant for safe parallel testing.
+
+Keep product prices independent from paid amounts. Allocate any shortfall to the receipt category and spread reductions proportionally so category sums reconcile exactly. A visible notice allows correction. Use local keyword rules and prior corrections to label items. A short rolling average is explainable even with sparse records. It cannot anticipate seasonal changes or unrecorded spending.
+
+## 1.2 offline learning
+
+A small regression can fit short histories on a phone and can be checked chronologically against the earlier mean. A remote model would require connectivity and disclosure of spending data. Keep the mean for sparse or unstable categories and leave predictions out of backup files. Use an empirical range because a handful of observations cannot support a calibrated coverage guarantee. Restrict unsolicited anomaly flags to Dining and Shopping. Other savings scenarios require user judgement.

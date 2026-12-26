@@ -1,3 +1,4 @@
+import { choose } from "./picker.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { createServer } from "vite";
@@ -122,7 +123,7 @@ try {
   await click("Enter manually");
   await p.getByLabel("Merchant", { exact: true }).fill("W".repeat(100));
   await p.getByLabel("Amount", { exact: true }).fill("999999999.99");
-  await p.getByLabel("Receipt category").selectOption("Transport");
+  await choose(p, "Receipt category", "Transport");
   await click("Save receipt");
   await dialog.waitFor({ state: "hidden" });
   for (const [width, height, scale] of [

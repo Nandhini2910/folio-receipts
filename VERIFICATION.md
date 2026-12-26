@@ -1,4 +1,34 @@
-# Verification record · Folio 1.0.1, Android build 2
+# Verification record · Folio 1.2.0, Android build 4
+
+26 December 2026 • [Revision 567b475](https://github.com/Nandhini2910/folio-receipts/commit/567b475a59b41f2ac1794629fb8319beee00c095) • [Hosted checks](https://github.com/Nandhini2910/folio-receipts/actions/runs/51932633021)
+
+|Scope|Result|
+|---|---|
+|Unit and storage|62 tests passed. Includes 150 generated histories, sparse ledgers, leaking future dates, reimbursements, mixed baskets, irregular purchase intervals, a leap year and model fallback.|
+|Browser|npm run verify and npm run webkit passed, as did the hosted web job. The fixed-date fixture imports eight months of history and checks learning, shopping patterns, category alerts, budget crossing, savings changes, a 320 px viewport with text at 200%, accessibility, offline execution and erasure. A failed early check exposed an overdue café visit taking priority over the next product. The final run excludes expired dates.|
+|Recognition and persistence|npm run corpus matched all 100 synthetic totals, dates, merchants and currencies. Host p95 was 2,298 ms. A 6,333,145-byte snapshot with 200 entries saved in 63 ms and reopened. Synthetic results do not measure real purchase or forecast accuracy.|
+|Android package|Clean hosted build passed, including the asset unit test, Android test compilation, debug, AI preview, release APK, AAB and lint. Local lint reported zero errors and 15 warnings about dependencies and resources. The signed non-debuggable AI preview passed zip alignment and v2 signature verification. All 17 bundled web assets matched the tested build and synced iOS web files.|
+|Offline Android 15|[Hosted emulator job](https://github.com/Nandhini2910/folio-receipts/actions/runs/51932633021/job/160564907862) passed in airplane mode. The installed debug build gated the ledger on system credentials, loaded a new eight-month synthetic snapshot, rendered a hybrid forecast with range and savings controls, then relocked after a lifecycle pause.|
+|Demo and limitations|The optional evaluation ledger restored in Chromium on the simulated date 26 December 2026. The January estimate was £296.26, with a £276.76–£315.76 range and a possible December budget crossing on the 27th. The ledger contains no personal purchases. Physical Android camera, sharing, accessibility and long-term forecast accuracy remain unverified. This preview is signed for evaluation only.|
+
+AI preview SHA-256 `502705af8b493253fef311447c693a248af47fbdc5c84adebfdf656b8c1c87de`.
+
+## Historical baseline · Folio 1.1.0, Android build 3
+
+[Branch test run at d34028b](https://github.com/Nandhini2910/folio-receipts/actions/runs/51874807389) · 26 December 2026 · Test distribution only
+
+|Check|Result|
+|---|---|
+|Unit and storage|49 passing tests, including old records, malformed items, discounts, mixed categories, calendar gaps, refunds and corrections.|
+|Browser and bridge|npm run verify and npm run webkit passed. GitHub web job passed. A mixed receipt was scanned, recategorised, saved and reopened. Tests checked product search, totals, forecast and JSON backup. Android permission denial for read, save and export was simulated. An additional 320 px check at 200% type found no horizontal overflow in the editor, list or picker.|
+|Synthetic recognition|A complete npm run corpus returned 100 of 100 expected totals, merchant names, dates and currencies. Host p95 was 1,991 ms. A 6,333,145-byte snapshot with 200 entries saved in 32 ms and reopened. Earlier interrupted runs were discarded. A separate six-image basket with three fonts, with and without pound signs, yielded 36 matching prices and categories and six totals of £13.65. These are generated images. Real-world accuracy is unmeasured.|
+|Android packages|Debug unit test, instrumentation compilation, preview, debug, unsigned release APK, release AAB and release lint passed. Lint reported 0 errors and 13 warnings, including lock background overdraw. Verification found identical copies of 17 bundled files across all Android packages and the synced iOS web directory. The preview has its own app ID, APK v2 test signature and verified zip alignment.|
+|Android emulator|[Android job](https://github.com/Nandhini2910/folio-receipts/actions/runs/51874807389/job/160380158129) passed in airplane mode on API 35. The debug app verified the lock cover, secure window flag, system credential confirmation, rendered controls, relock on pause, language data and backup exclusion.|
+|Outstanding|Verify the side-by-side preview on physical Android hardware with camera, picker, sharing and accessibility services. Browser and iOS do not implement Android device authentication. Track iOS compilation separately in the linked run. Production signing and store approval remain open.|
+
+Preview APK SHA-256 `6956e5263aa4e63d2b7f208a99d95d37d67b2fc630b68b92e7945df623b1092e`.
+
+## Historical baseline · Folio 1.0.1, Android build 2
 
 **Status — evaluation build.** Real purchase accuracy, physical devices and distribution signing remain open. The Android evaluation APK uses the release variant and the existing Android debug certificate. Keep private financial data off test devices.
 
