@@ -2,6 +2,8 @@
 
 ## 2026-12-26 · Cloud edition
 
+Verification for 0cfbd27 passed on all three hosted runners. Deployment remains pending the owner's Supabase organization choice. Keep the configurable test APK separate from a preconfigured build.
+
 The owner requested a separate branch and hosted persistence. Work stays on feature/folio-cloud pending explicit merge. Android Cloud has a separate package and never opens the original IndexedDB. Apply only to an isolated project. See README for setup, migration and limits, and VERIFICATION for evidence. Earlier local-only requirements remain in effect for existing variants.
 
 This is the starting point for anyone maintaining Folio. [AGENTS.md](AGENTS.md) directs coding agents here. Keep the record useful to the next maintainer by writing the decision, the evidence supporting it, the trade-off and what remains to be verified.

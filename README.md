@@ -2,6 +2,8 @@
 
 ## Folio Cloud 1.3 · Android preview
 
+[Web, Android and iOS checks passed](https://github.com/Nandhini2910/folio-receipts/actions/runs/52026053672) · [Test scope and deployment status](VERIFICATION.md)
+
 Choose the Cloud APK for a server-backed ledger. It installs beside Folio AI Preview. Android unlock and Supabase email/password sign-in are both required. The app reads records into memory, requests photos on demand and saves online. It keeps no IndexedDB receipt store or persistent login. OCR, item suggestions and forecasts still run on your phone. Settings → Refresh cloud records retrieves changes from another device. Reopen after a conflict and reconcile any unsaved draft. Check the ledger after an interrupted save before repeating it.
 
 **Transfer safely.** In the old app, use Settings → Back up with images. Keep that app installed. In Cloud, sign in to an empty account, choose Settings → Restore backup, select the private JSON and confirm replacement. Sign out, sign back in and compare totals, items, photos and budgets. Only then consider removing the old installation and temporary export. Gallery originals, selected exports and camera or OS temporary files can still take space. Uninstalling Cloud does not close the account or erase its records. Erase cloud data clears the ledger for all devices.

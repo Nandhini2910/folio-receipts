@@ -2,6 +2,8 @@
 
 ## Android Cloud 1.3
 
+[GitHub run 52026053672](https://github.com/Nandhini2910/folio-receipts/actions/runs/52026053672) passed for 0cfbd27 on web, Android and iOS. The Android 15 emulator unlocked the installed Cloud APK and reached sign-in. The separate offline variant passed forecast instrumentation. The iOS local build compiled and launched in the simulator. Local Gradle tests, lint (0 errors, 15 warnings), v2 signature verification, alignment, and 18 bundled asset comparisons passed. An additional local database exercise used 200 synthetic binary payloads to check retention, stale photo reads, removal and replacement. No hosted project, real login, user data transfer or physical-phone test is covered by these results.
+
 The 62 existing unit tests and the Chromium and WebKit regression suites passed. All 100 synthetic OCR totals, merchants, dates and currencies matched. The cloud suite passed in Chromium and WebKit with the shipping SQL on local PostgreSQL via PGlite and simulated HTTP authentication. Coverage includes isolation, rollback, revision conflicts, sign-in, token renewal, a failed save and retry, restore, image retrieval, full export, erase and logout. This does not measure recognition on real or damaged receipts.
 
 Local PostgreSQL and browser checks are distinct from hosted Supabase or physical Android acceptance. The old release evidence below applies to local builds only.
