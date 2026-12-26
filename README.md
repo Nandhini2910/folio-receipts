@@ -1,6 +1,6 @@
 # Folio
 
-**1.2.0 Android AI preview** · [Verification record](VERIFICATION.md) · Physical device qualification and production signing pending
+**1.2.0 Android AI preview** · [Offline forecast verified on Android 15](VERIFICATION.md) · Physical device qualification and production signing pending
 
 [Agent handbook](AGENT.md) · [Project steering](STEERING.md) · [Architecture](ARCHITECTURE.md) · [Verification report](VERIFICATION.md)
 

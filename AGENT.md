@@ -74,3 +74,7 @@ The 49 tests, Chromium, WebKit, corpus, native sync, Android compilation, lint a
 ## 2026-12-26 · 1.2 offline learning, F15–F20
 
 Owner requested the existing feature/secure-itemised-folio branch with no merge. Added per-category ridge regression with chronological model checks, empirical ranges, repeat purchase analysis, budget pace and interactive savings. Keep saved receipts as the only learning state. The previous preview signing key is unavailable, so aiPreview installs separately. Preserve the original app and transfer data via JSON. See VERIFICATION.md for results and remaining gates.
+
+### 1.2 verification follow-up
+
+Revision 567b475 passed the web and Android jobs, including the packaged offline model check on API 35. All 62 tests, the 100-image synthetic corpus, both browser suites and Android artifact checks passed. A regression test now covers expired events displacing upcoming purchases. Keep physical-device qualification and real-world accuracy separate from the synthetic evidence.
