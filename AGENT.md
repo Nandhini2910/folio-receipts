@@ -4,6 +4,8 @@
 
 Owner requested public accounts and Play readiness on the existing feature branch. Public self-service registration supersedes the invitation UI. Do not reuse a user's credentials or migrate another account. Use disposable accounts for hosted checks and avoid real receipt data. Keep the offline edition distinct. See [PLAY.md](PLAY.md).
 
+The 1.4.0 public APK was checked against the signed local build. The unsigned Play bundle passed bundletool validation. Do not use the beta certificate for Play. Review the remaining operator, signing and device checks in PLAY.md.
+
 The first 1.3.1 CI run timed out during product removal. The regression now waits for the product editor focus handoff and verifies both values before applying the new item.
 
 ## 2026-12-27 · Hosted Android 1.3.1

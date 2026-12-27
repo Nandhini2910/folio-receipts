@@ -1,6 +1,12 @@
-# Verification record · Folio 1.2.0, Android build 4
+# Folio verification record
 
-## Public beta · 1.4.0
+## Public beta · 1.4.0 · 27 December 2026
+
+[GitHub run 52089484882](https://github.com/Nandhini2910/folio-receipts/actions/runs/52089484882) passed on 82627bb. Chromium and WebKit regressions passed. The API 36 emulator ran offline instrumentation and unlocked the installed Cloud beta to check the sign-in and registration controls with test configuration. The separate iOS local edition compiled and launched in the simulator.
+
+The public Android download returned 9,981,512 bytes without sign-in. Its SHA-256 matched the beta APK (f5e9b5b70e0d7ddd0eaf6e8fe50ba0b80eba0c9a7f41d722f3cccfcefdf59996). The unsigned Play AAB passed bundletool validation. Its manifest targets API 36 and version code 7. A universal test APK generated from the bundle passed signature checks using a test key. Android Play lint reported 0 errors and 14 warnings covering dependencies, resources and rendering. All 62 local unit tests passed.
+
+A third disposable account exercised the production frontend via Chromium and a test HTTP relay. Registration, simulated scan, item entry, cloud save, reload, sign-in, insights, photo retrieval and account deletion passed. Camera and screen lock were simulated. The separate website deletion form also removed a fourth synthetic account using Chromium with local site assets and a relay to the live service. Supabase advisors reported no performance or health issues. Leaked-password screening is disabled on the free project.
 
 Two temporary accounts registered without an invite against the live service. Invalid input, a duplicate username, anonymous deletion, another account’s password and stale writes were rejected. The second account could not read the first ledger or photo. Both accounts saved synthetic data. Deleting the first account preserved the second ledger, and the deleted login failed. Both test accounts were removed.
 

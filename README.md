@@ -4,6 +4,8 @@
 
 [Android beta](https://folio-cloud-android.vigneshwaran-vicky18.chatgpt.site/) · [Play release checklist](PLAY.md) · [Test evidence](VERIFICATION.md)
 
+Share the [beta download page](https://folio-cloud-android.vigneshwaran-vicky18.chatgpt.site/) with testers. Keep your own password and old invitation private. The beta uses a test certificate and is distributed outside Google Play. Use sample data.
+
 Tap **Create an account**. Choose a username and a unique password of at least 12 characters. Each person has a separate cloud ledger. No invitation or email is required. Keep credentials in a password manager because there is no email reset. Existing Folio Cloud users can sign in with the same account. Do not re-import records already in Cloud. The beta installs separately from earlier versions. Unlock Android first and sign in again after a cold start.
 
 OCR and forecasts run on the phone. Cloud reads and saves require internet. Settings → Refresh cloud records pulls updates. Settings → Erase cloud data preserves your login. Settings → Delete account requires your password and permanently removes the login and ledger. Each account can store up to 24 MiB of data subject to shared capacity.
