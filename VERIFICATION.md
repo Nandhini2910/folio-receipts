@@ -1,5 +1,7 @@
 # Verification record · Folio 1.2.0, Android build 4
 
+Local Android Gradle assembly, release lint, unit tests, v2 signature verification, zip alignment and 18 bundled asset comparisons passed. The initial CI product test timed out looking for a newly added item. The test now synchronizes with initial editor focus before filling both fields.
+
 ## Hosted Android 1.3.1 · 27 December 2026
 
 A dedicated London project was deployed and checked with four synthetic accounts. Live HTTP tests verified activation, reuse denial, sign-in, unauthenticated denial, two-account ledger and photo isolation, image readback, stale writes, rollback after invalid image input, retention, erase and logout. Confirmed that the final registration trigger removes the spent proof on both insert and update. Removed test accounts and checked zero remaining ledgers and photos.

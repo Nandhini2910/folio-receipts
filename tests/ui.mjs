@@ -145,8 +145,13 @@ try {
   assert.equal(await p.locator(".row strong").innerText(), "$8.50");
   await p.locator(".row").click();
   await click("Add product");
+  // The editor focuses the first field on the next animation frame.
+  // Wait for that handoff before filling the price so focus cannot move back.
+  await p.locator(".basket .editor input:focus").waitFor();
   await field("Product name").fill("Milk");
   await field("Line price").fill("1.00");
+  assert.equal(await field("Product name").inputValue(), "Milk");
+  assert.equal(await field("Line price").inputValue(), "1.00");
   await click("Apply product");
   await click("Remove Milk");
   await click("Save changes");

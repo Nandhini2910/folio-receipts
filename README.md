@@ -101,6 +101,8 @@ Run `npm test` for fast checks. See TESTING.md for the full suite and outstandin
 
 ## Maintaining this project
 
+The browser regression checks initial product editor focus, both input values, and item creation and removal.
+
 Version 1.2 adds local regression, comparison against previous months, uncertainty ranges, recurring purchases, budget pace and savings scenarios. Version 1.1 adds Android screen-lock confirmation, grouped item review, reconciled category spending, offline forecasts and accessible pickers. The feature branch remains separate until owner approval. Version 1.0.1 improves receipt parsing, backup safety, camera recovery, export privacy, keyboard focus and narrow layouts. Android 15 emulator startup in airplane mode and hosted browser regressions passed on revision 992b529. iOS and physical-device qualification remain open. Added comprehensive domain, browser, native bridge and packaging checks. See [release evidence](VERIFICATION.md) for pass results and remaining device checks. Update this summary and [the work record](AGENT.md) with each change. Edit the canonical [architecture](ARCHITECTURE.md) and [specification](SPEC.md) as needed, then run `npm run docs` and `npm run docs:check`. The test command checks both embedded documents and local documentation links. The introductory guide above this section is maintained by hand.
 
 <!-- GENERATED: edit ARCHITECTURE.md and SPEC.md, then run npm run docs -->

@@ -1,5 +1,7 @@
 # Folio | Project handbook and work record
 
+The first 1.3.1 CI run timed out during product removal. The regression now waits for the product editor focus handoff and verifies both values before applying the new item.
+
 ## 2026-12-27 · Hosted Android 1.3.1
 
 Keep the deployment on feature/folio-cloud. The configured build uses invitation onboarding, a username and password, and a separate application ID to avoid signing collisions. Always use a dedicated project. Do not deploy the registration trigger to a shared Auth database.
