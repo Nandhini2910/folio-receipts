@@ -46,6 +46,14 @@ export class CloudLedger {
         },
         body: JSON.stringify(body),
       });
+      if (
+        !response.ok &&
+        path === "/functions/v1/folio-activate" &&
+        response.status === 403
+      )
+        throw Error(
+          "Check the invitation and username. If you already activated, sign in instead.",
+        );
       if (response.status === 409) throw Error(conflict);
       if (response.status === 401 && token)
         throw Error("Session expired. Sign in again.");
@@ -97,6 +105,21 @@ export class CloudLedger {
       args,
       this.token.access_token,
     );
+  }
+  async activate(username: string, password: string, code: string) {
+    if (!/^[a-f0-9]{32}$/.test(code))
+      throw Error("Enter the 32-character invitation code.");
+    if (password.length < 12 || new TextEncoder().encode(password).length > 72)
+      throw Error(
+        "Choose a password with at least 12 characters and up to 72 bytes.",
+      );
+    const result = await this.request("/functions/v1/folio-activate", {
+      username,
+      password,
+      code,
+    });
+    if (result?.ok !== true)
+      throw Error("Could not confirm activation. Try signing in.");
   }
   async login(email: string, password: string) {
     await this.authenticate("password", { email, password });

@@ -1,8 +1,12 @@
 # Folio | Project handbook and work record
 
+## 2026-12-27 · Hosted Android 1.3.1
+
+Keep the deployment on feature/folio-cloud. The configured build uses invitation onboarding, a username and password, and a separate application ID to avoid signing collisions. Always use a dedicated project. Do not deploy the registration trigger to a shared Auth database.
+
 ## 2026-12-26 · Cloud edition
 
-Verification for 0cfbd27 passed on all three hosted runners. Deployment remains pending the owner's Supabase organization choice. Keep the configurable test APK separate from a preconfigured build.
+Verification for 0cfbd27 passed on all three hosted runners. Deployment completed in the dedicated London project on 27 December. Keep the configurable test APK separate from a preconfigured build.
 
 The owner requested a separate branch and hosted persistence. Work stays on feature/folio-cloud pending explicit merge. Android Cloud has a separate package and never opens the original IndexedDB. Apply only to an isolated project. See README for setup, migration and limits, and VERIFICATION for evidence. Earlier local-only requirements remain in effect for existing variants.
 

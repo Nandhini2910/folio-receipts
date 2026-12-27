@@ -11,6 +11,7 @@ export function CloudLogin({
 }: {
   open: (cloud: CloudLedger, v: Vault) => void;
 }) {
+  const [activating, setActivating] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -36,9 +37,23 @@ export function CloudLogin({
               project || String(fields.get("project")).trim(),
               key || String(fields.get("key")).trim(),
             );
+            const username = String(fields.get("username"))
+              .trim()
+              .toLowerCase();
+            const password = String(fields.get("password"));
+            if (activating) {
+              await client.activate(
+                username,
+                password,
+                String(fields.get("code")).trim().toLowerCase(),
+              );
+              setActivating(false);
+            }
             const data = await client.login(
-              String(fields.get("email")).trim(),
-              String(fields.get("password")),
+              project
+                ? username + "@folio.invalid"
+                : String(fields.get("email")).trim(),
+              password,
             );
             open(client, data);
           } catch (e) {
@@ -47,7 +62,7 @@ export function CloudLogin({
           }
         }}
       >
-        <h2>Sign in</h2>
+        <h2>{activating ? "Activate your account" : "Sign in"}</h2>
         {!project && (
           <label>
             Supabase project reference
@@ -71,23 +86,76 @@ export function CloudLogin({
             />
           </label>
         )}
-        <label>
-          Email
-          <input type="email" name="email" autoComplete="username" required />
-        </label>
+        {project ? (
+          <>
+            <label>
+              Username
+              <input
+                name="username"
+                pattern="[a-zA-Z0-9_]{3,32}"
+                title="3 to 32 letters, numbers or underscores"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+              />
+            </label>
+            {activating && (
+              <label>
+                Invitation code
+                <input
+                  name="code"
+                  type="password"
+                  autoComplete="off"
+                  required
+                />
+              </label>
+            )}
+          </>
+        ) : (
+          <label>
+            Email
+            <input type="email" name="email" autoComplete="username" required />
+          </label>
+        )}
         <label>
           Password
           <input
             type="password"
             name="password"
-            autoComplete="current-password"
+            autoComplete={activating ? "new-password" : "current-password"}
             required
           />
         </label>
+        {activating && (
+          <p>
+            Choose a username with 3–32 letters, digits or underscores and a
+            password with at least 12 characters. Save both securely. There is
+            no email reset.
+          </p>
+        )}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={pending}>
-          {pending ? "Opening cloud ledger…" : "Sign in"} <ArrowRight />
+          {pending
+            ? "Opening cloud ledger…"
+            : activating
+              ? "Activate and sign in"
+              : "Sign in"}{" "}
+          <ArrowRight />
         </button>
+        {project && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={pending}
+            onClick={() => {
+              setError("");
+              setActivating(!activating);
+            }}
+          >
+            {activating ? "Back to sign in" : "First time? Activate account"}
+          </button>
+        )}
         <p>
           Internet required. Sign in again after restarting the app. To bring
           over existing receipts, use Restore backup in Settings.

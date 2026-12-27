@@ -1,5 +1,9 @@
 # Folio • Product and engineering specification
 
+## Hosted onboarding 1.3.1
+
+F23. Require a private, expiring invitation once per account. Reject missing, invalid, expired or reused invitations. Accept 3–32 letters, digits or underscores for case-insensitive usernames. Require passwords of 12 or more characters and up to 72 UTF-8 bytes. Keep passwords and session state out of the app ledger. A user must retain their credentials as there is no email self-service recovery.
+
 ## Cloud extension 1.3 · Android
 
 F21. Require device unlock and a confirmed cloud account. Use server-only persistence for the ledger, products, budgets, report currency, OCR text and saved photos. No silent fallback to local writes. Close the session on sign-out. Do not claim an interrupted save succeeded. Guard against stale writes across devices and isolate all rows by account.

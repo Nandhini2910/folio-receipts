@@ -13,3 +13,7 @@ public/ocr/
 *.log
 test-results/
 public/notices.txt
+
+# Private activation and Android preview downloads
+Folio-Invitation*.txt
+Folio-Cloud-*.zip

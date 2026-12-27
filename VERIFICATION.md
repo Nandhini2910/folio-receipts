@@ -1,5 +1,11 @@
 # Verification record · Folio 1.2.0, Android build 4
 
+## Hosted Android 1.3.1 · 27 December 2026
+
+A dedicated London project was deployed and checked with four synthetic accounts. Live HTTP tests verified activation, reuse denial, sign-in, unauthenticated denial, two-account ledger and photo isolation, image readback, stale writes, rollback after invalid image input, retention, erase and logout. Confirmed that the final registration trigger removes the spent proof on both insert and update. Removed test accounts and checked zero remaining ledgers and photos.
+
+Chromium also exercised activation, sign-in, manual save, reload, erase and logout against the live backend via a test HTTP relay and simulated Android bridge. The relay used the built frontend, and HTTPS preflights were checked separately. No physical Android device was used. Local unit tests (62), Chromium UI, bridge, recovery, layout, acceptance, learning and cloud suites passed. Supabase health and performance advisors reported no issues. Leaked-password screening remains disabled on Free. The deployment uses no outbound account email or automatic password recovery.
+
 ## Android Cloud 1.3
 
 [GitHub run 52026053672](https://github.com/Nandhini2910/folio-receipts/actions/runs/52026053672) passed for 0cfbd27 on web, Android and iOS. The Android 15 emulator unlocked the installed Cloud APK and reached sign-in. The separate offline variant passed forecast instrumentation. The iOS local build compiled and launched in the simulator. Local Gradle tests, lint (0 errors, 15 warnings), v2 signature verification, alignment, and 18 bundled asset comparisons passed. An additional local database exercise used 200 synthetic binary payloads to check retention, stale photo reads, removal and replacement. No hosted project, real login, user data transfer or physical-phone test is covered by these results.

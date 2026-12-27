@@ -1,5 +1,9 @@
 # Folio • Interface and interaction reference
 
+## Hosted access
+
+Show username and password at sign-in and a secondary first-time action to reveal the invitation field. Explain the absence of email reset before activation. Hide database configuration in preconfigured builds.
+
 ## Cloud edition
 
 After Android unlock, show sign-in with the destination and connection requirements. Cloud storage is labeled on the dashboard and settings. Keep photo loading cancellable and distinguish a failed or uncertain save from success. Offer refresh, sign-out and clearly scoped cloud erase separately. Migration is explicit through backup and restore.

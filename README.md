@@ -1,16 +1,18 @@
 # Folio
 
-## Folio Cloud 1.3 · Android preview
+## Folio Cloud 1.3.1 · Android preview
 
-[Web, Android and iOS checks passed](https://github.com/Nandhini2910/folio-receipts/actions/runs/52026053672) · [Test scope and deployment status](VERIFICATION.md)
+[Prior 1.3.0 web, Android and iOS checks](https://github.com/Nandhini2910/folio-receipts/actions/runs/52026053672) · [Test scope and deployment status](VERIFICATION.md)
 
-Choose the Cloud APK for a server-backed ledger. It installs beside Folio AI Preview. Android unlock and Supabase email/password sign-in are both required. The app reads records into memory, requests photos on demand and saves online. It keeps no IndexedDB receipt store or persistent login. OCR, item suggestions and forecasts still run on your phone. Settings → Refresh cloud records retrieves changes from another device. Reopen after a conflict and reconcile any unsaved draft. Check the ledger after an interrupted save before repeating it.
+Choose the Cloud APK for a server-backed ledger. It installs beside Folio AI Preview. Android unlock and a private Supabase account are required. In the configured build tap **First time? Activate account** and enter the separate single-use invitation, your chosen username and a password of at least 12 characters. Save your credentials securely. Use your username and password on subsequent launches. Keep the invitation private until used. No personal email is required and there is no email reset. The preconfigured APK uses app.folio.ledger.hosted.cloud and can coexist with the earlier configurable build. The app reads records into memory, requests photos on demand and saves online. It keeps no IndexedDB receipt store or persistent login. OCR, item suggestions and forecasts still run on your phone. Settings → Refresh cloud records retrieves changes from another device. Reopen after a conflict and reconcile any unsaved draft. Check the ledger after an interrupted save before repeating it.
 
 **Transfer safely.** In the old app, use Settings → Back up with images. Keep that app installed. In Cloud, sign in to an empty account, choose Settings → Restore backup, select the private JSON and confirm replacement. Sign out, sign back in and compare totals, items, photos and budgets. Only then consider removing the old installation and temporary export. Gallery originals, selected exports and camera or OS temporary files can still take space. Uninstalling Cloud does not close the account or erase its records. Erase cloud data clears the ledger for all devices.
 
-**Deployment.** Create an isolated Supabase Free project. Apply [the migration](supabase/migrations/202612260001_folio.sql) once through SQL Editor with only public exposed for the Folio RPCs. Keep folio_private unexposed. Disable public sign-ups and anonymous login under Auth and create a confirmed email/password user in Authentication → Users. Manage password recovery through the project administrator. Never put a service secret in the app. Provide the project reference and sb_publishable_ key on the login screen or set VITE_FOLIO_PROJECT and VITE_FOLIO_PUBLISHABLE_KEY in an ignored .env.local before npm run sync. Use only your own trusted project. Run cd android && ./gradlew :app:assembleCloud for a non-debuggable, debug-key-signed evaluation build. The default release, debug, iOS and web builds retain the local edition. Run npm run cloud:test with Playwright Chromium installed before deployment.
+**Deployment.** Use an isolated Supabase Free project. The [migrations](supabase/migrations) install a trigger on auth.users that restricts every new account in the project. Apply all SQL files in filename order. Keep folio_private unexposed. Deploy [folio-activate](supabase/functions/folio-activate/index.ts) with gateway JWT verification disabled only for this function. It authenticates using an invitation before an account exists. All ledger calls require a Supabase session. To issue a one-time invitation generate 16 random bytes as 32 lowercase hex digits outside Git. SHA-256 the UTF-8 code, lowercase hex encode the digest, SHA-256 those UTF-8 hex characters again and lowercase hex encode. Insert only this final fingerprint and an expiry time into folio_private.invitations using an administrator connection. Supply the original code privately. Never put service credentials, passwords or invitations in client builds or Git.
 
-**Limits.** No automatic paid upgrades are required by the code. Free projects have database and traffic quotas and can pause after inactivity. Photos count against database capacity. Keep private independent backups. Large restores need enough RAM and a single request within the host limits. The preview is for testing. Hosted access, capacity, device and signing checks are required before entrusting it with real data.
+Set VITE_FOLIO_PROJECT and VITE_FOLIO_PUBLISHABLE_KEY in ignored .env.local before npm run sync. Use cd android && ./gradlew :app:assembleCloud for the non-debuggable, debug-key-signed preview. Without these settings the build shows the original configurable sign-in for existing email accounts. The default release, debug, iOS and web builds retain the local edition. Use only your trusted project.
+
+**Limits.** No automatic paid upgrades are required by the code. Free projects have database and traffic quotas and can pause after inactivity. Photos count against database capacity. Keep private independent backups. Large restores need enough RAM and a single request within the host limits. The preview is for testing. The hosted API was tested with synthetic records. Physical phone qualification and production signing remain open.
 
 ## Local editions and their original requirements
 
@@ -105,9 +107,13 @@ Version 1.2 adds local regression, comparison against previous months, uncertain
 
 ## Application architecture
 
+### Hosted onboarding
+
+The Android configured build maps lowercase usernames to internal addresses under folio.invalid. A Supabase Edge Function submits a digest of an invitation through the admin API. A database trigger removes the invitation row atomically on account insert, checks expiration and removes the proof from the initial user metadata. Client-supplied metadata alone gives no authority. A dedicated database is required because the trigger applies to every sign-up. A rejected account creation rolls back the invitation claim.
+
 ### Android Cloud edition (1.3)
 
-The native LedgerAccess.ready response selects Cloud for app.folio.ledger.cloud after the device credential succeeds. Only local builds dynamically load storage.ts. CloudLogin and CloudLedger use HTTPS Auth and PostgREST with a publishable key and a memory-only session. No shared admin credential, analytics, offline queue or persistent session. Fetch bypasses the HTTP cache. Review and exports fetch binary JPEG records separately via base64. Authenticated, invoker-only RPCs run with a fixed search path and row policies on both private tables. The server selects the owner from auth.uid(). An insert race or stale revision fails with HTTP 409. A single transaction replaces metadata, preserves referenced photos and deletes removed photos. This avoids sending every JPEG on each edit. Server checks cover structure, references and image boundaries. The client validates the full v1 contract. The project operator can access records. There is no end-to-end encryption.
+The native LedgerAccess.ready response selects Cloud for app.folio.ledger.hosted.cloud after the device credential succeeds. Only local builds dynamically load storage.ts. CloudLogin and CloudLedger use HTTPS Auth and PostgREST with a publishable key and a memory-only session. No shared admin credential, analytics, offline queue or persistent session. Fetch bypasses the HTTP cache. Review and exports fetch binary JPEG records separately via base64. Authenticated, invoker-only RPCs run with a fixed search path and row policies on both private tables. The server selects the owner from auth.uid(). An insert race or stale revision fails with HTTP 409. A single transaction replaces metadata, preserves referenced photos and deletes removed photos. This avoids sending every JPEG on each edit. Server checks cover structure, references and image boundaries. The client validates the full v1 contract. The project operator can access records. There is no end-to-end encryption.
 
 The remaining sections describe the original local edition except where shared logic is indicated.
 
@@ -218,6 +224,10 @@ Estimate uncertainty by replaying the complete rule on earlier prefixes of lengt
 The most frequent 90-day merchant requires three purchases. Repeats use the median gap between the last three to six distinct purchase dates, tolerate 25% or one day of variation and discard stale patterns. Calendar repeats preserve the day where possible. Item costs are typical recorded line prices before receipt-level adjustments. Budget pace blends the previous three available months within the last quarter with current daily spend, moving to this month’s pace by day 14 when records exist. Dining or Shopping at least 25% above its three-month median triggers a review suggestion. Predictions and savings controls do not alter stored balances.
 
 ## Folio • Product and engineering specification
+
+### Hosted onboarding 1.3.1
+
+F23. Require a private, expiring invitation once per account. Reject missing, invalid, expired or reused invitations. Accept 3–32 letters, digits or underscores for case-insensitive usernames. Require passwords of 12 or more characters and up to 72 UTF-8 bytes. Keep passwords and session state out of the app ledger. A user must retain their credentials as there is no email self-service recovery.
 
 ### Cloud extension 1.3 · Android
 

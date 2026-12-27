@@ -1,5 +1,9 @@
 # Test strategy and release evidence
 
+## Hosted invitation tests
+
+Use npm run cloud:test for valid, incorrect, expired and replayed invitation proofs, metadata cleanup and the existing ledger checks. Test the configured build on an isolated project with disposable invitations. Register, sign in, write one synthetic receipt and photo, verify another account cannot read either, reject stale and invalid writes, reopen, erase and sign out. Delete only the disposable test identities. Never place an activation code or service key in Git or a packaged asset.
+
 ## Cloud checks
 
 Run npm run cloud:test and npm run cloud:test -- webkit. PGlite executes the migration against synthetic auth identities. Playwright simulates the Auth and PostgREST transport to exercise real UI flows, RPCs, RLS, retries, stale writes, photo transfer, account erase and sign-out. For a hosted deployment repeat with two synthetic accounts, verify anonymous access denial, owner isolation, token refresh, rollback, uploads, deletion and network loss on Android. Do not use personal data for qualification.

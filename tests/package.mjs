@@ -15,7 +15,7 @@ const metadata = execFileSync(tools + "aapt", ["dump", "badging", apk], {
   encoding: "utf8",
 });
 const packageName = process.argv.includes("--cloud")
-  ? "app.folio.ledger.cloud"
+  ? "app.folio.ledger.hosted.cloud"
   : process.argv.includes("--ai-preview")
     ? "app.folio.ledger.preview.ai"
     : process.argv.includes("--preview")

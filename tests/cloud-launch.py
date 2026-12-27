@@ -22,7 +22,7 @@ def find_label(label):
 
 if shell("getprop", "ro.kernel.qemu").strip() != "1":
     raise RuntimeError("Requires a disposable emulator")
-shell("am", "start", "-W", "-n", "app.folio.ledger.cloud/app.folio.ledger.MainActivity")
+shell("am", "start", "-W", "-n", "app.folio.ledger.hosted.cloud/app.folio.ledger.MainActivity")
 left, top, right, bottom = find_label("Unlock Folio")
 shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 time.sleep(3)

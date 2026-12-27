@@ -20,6 +20,41 @@ create function auth.uid() returns uuid language sql as $$ select current_settin
 await db.exec(
   readFileSync("supabase/migrations/202612260001_folio.sql", "utf8"),
 );
+await db.exec(
+  "alter table auth.users add column email text, add column raw_app_meta_data jsonb, add column raw_user_meta_data jsonb",
+);
+for (const migration of [
+  "202612270001_invitations",
+  "202612270002_activation",
+  "202612270003_strip_proof",
+]) {
+  await db.exec(
+    readFileSync("supabase/migrations/" + migration + ".sql", "utf8"),
+  );
+}
+const claim = (proof) =>
+  db.query(
+    "insert into auth.users (id,email,raw_user_meta_data) values(gen_random_uuid(), 'sample@folio.invalid', jsonb_build_object('folio_invitation',$1::text)) returning raw_user_meta_data",
+    [proof],
+  );
+await db.exec(`insert into folio_private.invitations values
+(encode(sha256(convert_to('expired','UTF8')),'hex'),now()-interval '1 hour'),
+(encode(sha256(convert_to('valid','UTF8')),'hex'),now()+interval '1 hour')`);
+await assert.rejects(claim("wrong"), /invitation required/);
+await assert.rejects(claim("expired"), /invitation required/);
+assert.deepEqual((await claim("valid")).rows[0].raw_user_meta_data, {});
+assert.deepEqual(
+  (
+    await db.query(
+      `update auth.users set raw_user_meta_data='{"folio_invitation":"spent","other":"preserved"}' where email='sample@folio.invalid' returning raw_user_meta_data`,
+    )
+  ).rows[0].raw_user_meta_data,
+  { other: "preserved" },
+);
+await assert.rejects(claim("valid"), /invitation required/);
+console.log(
+  "PASS invalid, expired, valid, stripped and replayed activation proofs",
+);
 await db.exec("set role anon");
 for (const fn of [
   "folio_read()",

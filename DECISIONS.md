@@ -1,5 +1,9 @@
 # Folio design review
 
+## Hosted access on 27 December 2026
+
+Use invitation-only accounts with a private username alias to avoid relying on outbound SMTP. This avoids collecting a personal email and limits use of the free database. Losing a password requires administrator assistance. The setup function holds the service key only in the Supabase runtime.
+
 ## 2026-12-26 · Isolated Android Cloud variant
 
 A separate application ID protects the previous local installation and avoids signing-key conflicts. PostgreSQL stores compressed JPEG bytes separately from versioned metadata for atomic changes without orphaned files. The trade-off is smaller free capacity than object storage and a metadata snapshot per write. Session-only tokens mean frequent sign-in. A public client key conveys no ledger access alone. Keep sign-ups closed to protect the free quota.

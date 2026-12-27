@@ -1,8 +1,12 @@
 # Application architecture
 
+## Hosted onboarding
+
+The Android configured build maps lowercase usernames to internal addresses under folio.invalid. A Supabase Edge Function submits a digest of an invitation through the admin API. A database trigger removes the invitation row atomically on account insert, checks expiration and removes the proof from the initial user metadata. Client-supplied metadata alone gives no authority. A dedicated database is required because the trigger applies to every sign-up. A rejected account creation rolls back the invitation claim.
+
 ## Android Cloud edition (1.3)
 
-The native LedgerAccess.ready response selects Cloud for app.folio.ledger.cloud after the device credential succeeds. Only local builds dynamically load storage.ts. CloudLogin and CloudLedger use HTTPS Auth and PostgREST with a publishable key and a memory-only session. No shared admin credential, analytics, offline queue or persistent session. Fetch bypasses the HTTP cache. Review and exports fetch binary JPEG records separately via base64. Authenticated, invoker-only RPCs run with a fixed search path and row policies on both private tables. The server selects the owner from auth.uid(). An insert race or stale revision fails with HTTP 409. A single transaction replaces metadata, preserves referenced photos and deletes removed photos. This avoids sending every JPEG on each edit. Server checks cover structure, references and image boundaries. The client validates the full v1 contract. The project operator can access records. There is no end-to-end encryption.
+The native LedgerAccess.ready response selects Cloud for app.folio.ledger.hosted.cloud after the device credential succeeds. Only local builds dynamically load storage.ts. CloudLogin and CloudLedger use HTTPS Auth and PostgREST with a publishable key and a memory-only session. No shared admin credential, analytics, offline queue or persistent session. Fetch bypasses the HTTP cache. Review and exports fetch binary JPEG records separately via base64. Authenticated, invoker-only RPCs run with a fixed search path and row policies on both private tables. The server selects the owner from auth.uid(). An insert race or stale revision fails with HTTP 409. A single transaction replaces metadata, preserves referenced photos and deletes removed photos. This avoids sending every JPEG on each edit. Server checks cover structure, references and image boundaries. The client validates the full v1 contract. The project operator can access records. There is no end-to-end encryption.
 
 The remaining sections describe the original local edition except where shared logic is indicated.
 
