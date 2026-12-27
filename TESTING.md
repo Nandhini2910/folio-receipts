@@ -1,5 +1,9 @@
 # Test strategy and release evidence
 
+## Public beta
+
+Run npm run verify, npm run webkit and npm run cloud:test on both browser engines. Confirm that failed registration, stale writes and incorrect deletion passwords leave records intact. For a live test use two newly registered synthetic users only. Verify receipt and image isolation, delete one account, check the other ledger and remove both test accounts. Validate the Play AAB with bundletool and verify the configured app, permissions and API level.
+
 ## Hosted invitation tests
 
 Use npm run cloud:test for valid, incorrect, expired and replayed invitation proofs, metadata cleanup and the existing ledger checks. Test the configured build on an isolated project with disposable invitations. Register, sign in, write one synthetic receipt and photo, verify another account cannot read either, reject stale and invalid writes, reopen, erase and sign out. Delete only the disposable test identities. Never place an activation code or service key in Git or a packaged asset.

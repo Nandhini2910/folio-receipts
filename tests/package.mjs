@@ -15,7 +15,7 @@ const metadata = execFileSync(tools + "aapt", ["dump", "badging", apk], {
   encoding: "utf8",
 });
 const packageName = process.argv.includes("--cloud")
-  ? "app.folio.ledger.hosted.cloud"
+  ? "app.folio.ledger.beta.cloud"
   : process.argv.includes("--ai-preview")
     ? "app.folio.ledger.preview.ai"
     : process.argv.includes("--preview")
@@ -23,7 +23,7 @@ const packageName = process.argv.includes("--cloud")
       : "app.folio.ledger";
 assert(metadata.includes("package: name='" + packageName + "'"));
 assert(metadata.includes("sdkVersion:'24'"));
-assert(metadata.includes("targetSdkVersion:'35'"));
+assert(metadata.includes("targetSdkVersion:'36'"));
 const files = fs.globSync("dist/**/*").filter((x) => fs.statSync(x).isFile());
 for (const path of files) {
   const file = path.slice(5);

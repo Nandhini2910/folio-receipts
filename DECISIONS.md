@@ -1,5 +1,9 @@
 # Folio design review
 
+## Public registration · 1.4
+
+The old invitation cannot be shared. Self-service registration now provisions separate Supabase accounts with a server-only authorization step. Limits protect the free tier and must be reviewed before wider distribution. The beta and Play build have separate IDs so test signing cannot block Play installs. Do not reuse the debug key for Play.
+
 ## Hosted access on 27 December 2026
 
 Use invitation-only accounts with a private username alias to avoid relying on outbound SMTP. This avoids collecting a personal email and limits use of the free database. Losing a password requires administrator assistance. The setup function holds the service key only in the Supabase runtime.

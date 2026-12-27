@@ -10,7 +10,7 @@ const owners = [
   "00000000-0000-4000-8000-000000000002",
 ];
 await db.exec(`
-create role anon; create role authenticated;
+create role service_role; create role anon; create role authenticated;
 create schema auth;
 grant usage on schema auth to authenticated;
 create table auth.users(id uuid primary key);
@@ -27,6 +27,7 @@ for (const migration of [
   "202612270001_invitations",
   "202612270002_activation",
   "202612270003_strip_proof",
+  "202612270004_public_accounts",
 ]) {
   await db.exec(
     readFileSync("supabase/migrations/" + migration + ".sql", "utf8"),
@@ -55,7 +56,23 @@ await assert.rejects(claim("valid"), /invitation required/);
 console.log(
   "PASS invalid, expired, valid, stripped and replayed activation proofs",
 );
-await db.exec("set role anon");
+const reserve =
+  "select public.folio_reserve_registration(encode(sha256(convert_to('server','UTF8')),'hex')) as ok";
+await db.exec("set role service_role");
+assert.equal((await db.query(reserve)).rows[0].ok, true);
+await db.exec("reset role");
+await claim("server");
+await assert.rejects(claim("server"), /invitation required/);
+await db.exec("update folio_private.registration_window set attempts=120");
+assert.equal((await db.query(reserve)).rows[0].ok, false);
+for (const role of ["authenticated", "anon"]) {
+  await db.exec("set role " + role);
+  await assert.rejects(db.exec(reserve), /permission denied/);
+}
+console.log(
+  "PASS public registration proof, throttling and server-only issuance",
+);
+
 for (const fn of [
   "folio_read()",
   "folio_photo('id',1)",
@@ -112,8 +129,12 @@ const server = await createServer({
   mode: "cloud",
   envFile: false,
   define: {
-    "import.meta.env.VITE_FOLIO_PROJECT": "undefined",
-    "import.meta.env.VITE_FOLIO_PUBLISHABLE_KEY": "undefined",
+    "import.meta.env.VITE_FOLIO_PROJECT": JSON.stringify(
+      "abcdefghijklmnopqrst",
+    ),
+    "import.meta.env.VITE_FOLIO_PUBLISHABLE_KEY": JSON.stringify(
+      "sb_publishable_test",
+    ),
   },
   server: { host: "127.0.0.1", port: 4328 },
 });
@@ -133,6 +154,8 @@ try {
     page.getByLabel(label, { exact: true }).fill(value);
   const alerts = [],
     errors = [];
+  let registered = false,
+    deleted = false;
   let fail = false,
     reads = 0,
     refresh = 0,
@@ -161,6 +184,21 @@ try {
       return route.fulfill({ status: 204, headers });
     const body = req.postDataJSON();
     assert.equal(req.headers().apikey, "sb_publishable_test");
+    if (url.pathname === "/functions/v1/folio-account") {
+      if (body.action === "register") {
+        assert.equal(body.username, "sample");
+        assert.equal(body.password, "demo-password-88");
+        assert.equal(body.code, undefined);
+        registered = true;
+        return send({ ok: true });
+      }
+      assert.equal(req.headers().authorization, "Bearer synthetic");
+      assert.equal(body.action, "delete");
+      assert.equal(body.confirm, "DELETE");
+      if (body.password !== "demo-password-88") return send({ ok: false }, 403);
+      deleted = true;
+      return send({ ok: true });
+    }
     if (url.pathname === "/auth/v1/token") {
       if (body.password === "bad") return send({}, 400);
       if (body.refresh_token) refresh++;
@@ -198,16 +236,23 @@ try {
   });
   await page.goto(server.resolvedUrls.local[0]);
   const login = async (pw) => {
-    await fill("Supabase project reference", "abcdefghijklmnopqrst");
-    await fill("Publishable key", "sb_publishable_test");
-    await fill("Email", "owner@example.invalid");
+    await fill("Username", "sample");
     await fill("Password", pw);
     await click("Sign in");
   };
   await login("bad");
   await page.getByRole("alert").waitFor();
-  await login("test");
+  await click("Create an account");
+  await fill("Username", "Sample");
+  await fill("Password", "demo-password-88");
+  await fill("Confirm password", "mismatch");
+  await click("Create account");
+  await page.getByText("The passwords do not match.").waitFor();
+  assert(!registered);
+  await fill("Confirm password", "demo-password-88");
+  await click("Create account");
   await page.locator("nav").waitFor();
+  assert(registered);
   assert.equal(refresh, 1);
   await click("Scan");
   await click("Enter manually");
@@ -282,6 +327,22 @@ try {
   await click("Sign out");
   await page.getByLabel("Password").waitFor();
   assert(logout);
+  await login("test");
+  await click("Settings");
+  await click("Delete account");
+  await fill("Current password", "wrong");
+  await click("Permanently delete account");
+  await page.waitForFunction(
+    () => !document.querySelector("form button.danger:disabled"),
+  );
+  assert(!deleted);
+  await fill("Current password", "demo-password-88");
+  await click("Permanently delete account");
+  await page.getByLabel("Username").waitFor();
+  assert(deleted);
+  console.log(
+    "PASS public sign-up, mismatched passwords, deletion reauthentication and session removal",
+  );
   assert.deepEqual(errors, []);
   assert.deepEqual(
     await page.evaluate(async () => [

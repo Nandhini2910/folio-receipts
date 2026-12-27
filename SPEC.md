@@ -1,8 +1,12 @@
 # Folio • Product and engineering specification
 
-## Hosted onboarding 1.3.1
+## Hosted onboarding 1.4
 
-F23. Require a private, expiring invitation once per account. Reject missing, invalid, expired or reused invitations. Accept 3–32 letters, digits or underscores for case-insensitive usernames. Require passwords of 12 or more characters and up to 72 UTF-8 bytes. Keep passwords and session state out of the app ledger. A user must retain their credentials as there is no email self-service recovery.
+F23. Every user can register without an invitation. Keep usernames case insensitive, 3–32 Latin letters, digits or underscores, with passwords of at least 12 characters and up to 72 UTF-8 bytes. Require matching password confirmation. Never share records across accounts. Existing cloud accounts remain valid.
+
+F24. Self-deletion requires an active session and current password, a clear explanation of the consequences and explicit confirmation. The server takes the user ID from the authenticated session. Deletion cascades to photos and ledger rows. A public web path must work without the app.
+
+F25. Refuse oversized saves atomically with a visible message. Limit growing records to 24 MiB per account and guard capacity at 400 MiB database size. Recheck the host limits before distribution.
 
 ## Cloud extension 1.3 · Android
 

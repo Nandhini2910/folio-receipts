@@ -45,6 +45,9 @@ jobs:
           name: ios-first-launch
           path: ${{ runner.temp }}/folio.png
   android:
+    env:
+      VITE_FOLIO_PROJECT: abcdefghijklmnopqrst
+      VITE_FOLIO_PUBLISHABLE_KEY: sb_publishable_ciTestOnly
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -59,7 +62,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci && npm test && npm run sync
-      - run: cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleCloud :app:assembleAiPreview :app:lintRelease :app:assembleRelease :app:bundleRelease
+      - run: cd android && ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleCloud :app:bundlePlay :app:lintPlay :app:assembleAiPreview :app:lintRelease :app:assembleRelease :app:bundleRelease
+      - run: node tests/play.mjs
       - run: npm run check-apk -- --release
       - run: npm run check-apk -- android/app/build/outputs/apk/cloud/app-cloud.apk --cloud
       - run: npm run check-apk -- android/app/build/outputs/apk/aiPreview/app-aiPreview.apk --ai-preview
@@ -68,14 +72,14 @@ jobs:
           set -eo pipefail
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           (cd android && ./gradlew --stop)
-          sdkmanager "system-images;android-35;google_apis;x86_64"
+          sdkmanager "system-images;android-36;google_apis;x86_64"
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          avdmanager create avd --force --name folio --device pixel_6 --path "$ANDROID_AVD_HOME/folio.avd" --package "system-images;android-35;google_apis;x86_64" </dev/null
+          avdmanager create avd --force --name folio --device pixel_6 --path "$ANDROID_AVD_HOME/folio.avd" --package "system-images;android-36;google_apis;x86_64" </dev/null
           test -s "$ANDROID_AVD_HOME/folio.avd/config.ini"
           if [ ! -f "$ANDROID_AVD_HOME/folio.ini" ]; then
-            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/folio.avd" > "$ANDROID_AVD_HOME/folio.ini"
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-36\n' "$ANDROID_AVD_HOME/folio.avd" > "$ANDROID_AVD_HOME/folio.ini"
           fi
           emulator -list-avds | grep -Fx folio
           sed -i -E 's/^hw.lcd.width *=.*/hw.lcd.width=720/;s/^hw.lcd.height *=.*/hw.lcd.height=1280/;s/^hw.lcd.density *=.*/hw.lcd.density=320/' "$ANDROID_AVD_HOME/folio.avd/config.ini"

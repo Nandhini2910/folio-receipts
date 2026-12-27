@@ -67,7 +67,7 @@ import {
   type Vault,
   type Entry,
 } from "./domain";
-import { CloudLogin } from "./CloudLogin";
+import { CloudLogin, PrivacyNotice } from "./CloudLogin";
 import type { CloudLedger } from "./cloud";
 import {
   photo,
@@ -1486,6 +1486,63 @@ function Folio({ initial, cloud }: { initial: Vault; cloud?: CloudLedger }) {
               )}
             </form>
           )}
+          {modal === "Delete account" && cloud && (
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (lock.current) return;
+                const password = String(
+                  new FormData(event.currentTarget).get("password"),
+                );
+                if (
+                  !confirm(
+                    "Delete your account and all cloud records permanently?",
+                  )
+                )
+                  return;
+                lock.current = true;
+                setBusy(true);
+                try {
+                  await requireAccess();
+                  await cloud.deleteAccount(password);
+                  root.render(<main>Account deleted</main>);
+                  await purgeExports(true);
+                  location.reload();
+                } catch (e) {
+                  alert((e as Error).message);
+                } finally {
+                  lock.current = false;
+                  setBusy(false);
+                }
+              }}
+            >
+              <p>
+                This permanently deletes your login, receipts, photos and
+                budgets across devices. Save a backup first if needed.
+                Previously exported files are unaffected.
+              </p>
+              <label>
+                Current password
+                <input
+                  type="password"
+                  name="password"
+                  required
+                  autoComplete="current-password"
+                />
+              </label>
+              <button className="danger" disabled={busy}>
+                Permanently delete account
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => setModal("Settings")}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
           {modal === "Settings" && (
             <>
               <p>
@@ -1629,6 +1686,18 @@ function Folio({ initial, cloud }: { initial: Vault; cloud?: CloudLedger }) {
                 <Trash2 />
                 {cloud ? "Erase cloud data" : "Erase local data"}
               </button>
+              {cloud && (
+                <>
+                  <PrivacyNotice />
+                  <button
+                    className="danger"
+                    disabled={busy}
+                    onClick={() => setModal("Delete account")}
+                  >
+                    Delete account
+                  </button>
+                </>
+              )}
             </>
           )}
           {modal === "Review" && draft && (

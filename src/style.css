@@ -1016,3 +1016,14 @@ button.picker {
 .cloudLogin [role="alert"] {
   color: #a02138;
 }
+.privacy {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.privacy summary {
+  color: var(--purple);
+  padding: 12px 0;
+  font-weight: 800;
+}

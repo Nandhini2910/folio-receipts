@@ -1,4 +1,4 @@
-"""Smoke-test the signed Cloud APK only on the disposable API 35 CI emulator."""
+"""Smoke-test the signed Cloud APK only on the disposable API 36 CI emulator."""
 import re
 import subprocess
 import time
@@ -22,7 +22,7 @@ def find_label(label):
 
 if shell("getprop", "ro.kernel.qemu").strip() != "1":
     raise RuntimeError("Requires a disposable emulator")
-shell("am", "start", "-W", "-n", "app.folio.ledger.hosted.cloud/app.folio.ledger.MainActivity")
+shell("am", "start", "-W", "-n", "app.folio.ledger.beta.cloud/app.folio.ledger.MainActivity")
 left, top, right, bottom = find_label("Unlock Folio")
 shell("input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 time.sleep(3)
@@ -30,4 +30,6 @@ shell("input", "text", "482653")
 shell("input", "keyevent", "66")
 find_label("Folio Cloud")
 find_label("Sign in")
+shell("input", "swipe", "355", "970", "355", "360", "350")
+find_label("Create an account")
 print("PASS Cloud APK unlock and sign-in screen")

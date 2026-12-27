@@ -46,13 +46,19 @@ export class CloudLedger {
         },
         body: JSON.stringify(body),
       });
-      if (
-        !response.ok &&
-        path === "/functions/v1/folio-activate" &&
-        response.status === 403
-      )
+      if (path === "/functions/v1/folio-account" && !response.ok) {
+        if (response.status === 409)
+          throw Error("Username unavailable. Choose another or sign in.");
+        if (response.status === 403)
+          throw Error("Incorrect password. Account not deleted.");
+        if (response.status === 400)
+          throw Error("Check the account details and try again.");
+        if (response.status === 429)
+          throw Error("Too many requests. Please try again later.");
+      }
+      if (response.status === 413)
         throw Error(
-          "Check the invitation and username. If you already activated, sign in instead.",
+          "Storage limit reached. Export a backup before removing older receipts.",
         );
       if (response.status === 409) throw Error(conflict);
       if (response.status === 401 && token)
@@ -62,7 +68,7 @@ export class CloudLedger {
       if (!response.ok)
         throw Error(
           path.includes("grant_type=password")
-            ? "Check your email, password and account confirmation."
+            ? "Check your sign-in details and try again."
             : path.includes("grant_type=refresh")
               ? "Session expired. Sign in again."
               : "Cloud request failed (" +
@@ -106,20 +112,35 @@ export class CloudLedger {
       this.token.access_token,
     );
   }
-  async activate(username: string, password: string, code: string) {
-    if (!/^[a-f0-9]{32}$/.test(code))
-      throw Error("Enter the 32-character invitation code.");
-    if (password.length < 12 || new TextEncoder().encode(password).length > 72)
-      throw Error(
-        "Choose a password with at least 12 characters and up to 72 bytes.",
-      );
-    const result = await this.request("/functions/v1/folio-activate", {
+  async register(username: string, password: string) {
+    if (!/^[a-z0-9_]{3,32}$/.test(username))
+      throw Error("Choose 3–32 letters, digits or underscores.");
+    if (
+      password.trim().length < 12 ||
+      new TextEncoder().encode(password).length > 72
+    )
+      throw Error("Use at least 12 characters and at most 72 UTF-8 bytes.");
+    const result = await this.request("/functions/v1/folio-account", {
+      action: "register",
       username,
       password,
-      code,
     });
     if (result?.ok !== true)
-      throw Error("Could not confirm activation. Try signing in.");
+      throw Error("Could not confirm registration. Try signing in.");
+  }
+  async deleteAccount(password: string) {
+    if (!this.token) throw Error("Sign in again.");
+    if (Date.now() >= this.expiry) await this.rpc("read");
+    const result = await this.request(
+      "/functions/v1/folio-account",
+      { action: "delete", password, confirm: "DELETE" },
+      this.token.access_token,
+    );
+    if (result?.ok !== true)
+      throw Error("Could not confirm deletion. Try signing in again.");
+    this.token = undefined;
+    this.photos.clear();
+    this.revision = 0;
   }
   async login(email: string, password: string) {
     await this.authenticate("password", { email, password });

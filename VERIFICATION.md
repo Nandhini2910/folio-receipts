@@ -1,5 +1,11 @@
 # Verification record · Folio 1.2.0, Android build 4
 
+## Public beta · 1.4.0
+
+Two temporary accounts registered without an invite against the live service. Invalid input, a duplicate username, anonymous deletion, another account’s password and stale writes were rejected. The second account could not read the first ledger or photo. Both accounts saved synthetic data. Deleting the first account preserved the second ledger, and the deleted login failed. Both test accounts were removed.
+
+Local Chromium exercised signup, confirmation mismatch, password reauthentication, erase and logout with simulated Auth and real SQL in PGlite. Production dependency audit reported zero known vulnerabilities at review time. These checks do not certify a production launch, physical device compatibility or a Play review.
+
 Local Android Gradle assembly, release lint, unit tests, v2 signature verification, zip alignment and 18 bundled asset comparisons passed. The initial CI product test timed out looking for a newly added item. The test now synchronizes with initial editor focus before filling both fields.
 
 ## Hosted Android 1.3.1 · 27 December 2026

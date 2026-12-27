@@ -1,5 +1,9 @@
 # Folio • Interface and interaction reference
 
+## Public beta · 1.4
+
+Sign-in offers Create an account with a password confirmation field and a privacy notice. Existing users keep their credentials. Distinguish erasing a ledger from deleting the entire account. Explain data loss, recheck the password and require confirmation.
+
 ## Hosted access
 
 Show username and password at sign-in and a secondary first-time action to reveal the invitation field. Explain the absence of email reset before activation. Hide database configuration in preconfigured builds.
